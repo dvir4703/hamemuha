@@ -1136,10 +1136,6 @@
   padding: 0.25rem;
 }
 
-.live-question--multiple-options .live-answer-tile {
-  min-height: 4rem;
-}
-
 .live-question-poster__mark {
   display: grid;
   min-width: 12rem;

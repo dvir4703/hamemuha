@@ -707,7 +707,8 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
         state.currentContestantId === null ||
         !question ||
         (question.question_type !== 'complete_sentence' &&
-          question.question_type !== 'multiple_choice')
+          question.question_type !== 'multiple_choice' &&
+          question.question_type !== 'multiple_options')
       ) {
         return state.potentialPointsForCurrentQuestion;
       }

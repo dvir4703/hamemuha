@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { LiveQuestionRenderer } from '../src/components/live/LiveQuestionRenderer';
 import { AnswerFeedbackScreen } from '../src/components/live/AnswerFeedback/AnswerFeedbackScreen';
+import { KeyboardCheatSheet } from '../src/components/live/KeyboardCheatSheet';
 import { IntroVideoScreen } from '../src/pages/LiveGame/IntroVideoScreen';
 import { useKeyboard } from '../src/hooks/useKeyboard';
 import { useQuestionAudio } from '../src/hooks/useQuestionAudio';
@@ -222,21 +223,56 @@ describe('live controls and screens', () => {
     expect(useLiveStore.getState().lastAnswerResult?.pointsAwarded).toBe(7);
   });
 
-  it.each([
-    'true_false',
-    'open_answer',
-    'multiple_options',
-    'association_hints',
-  ] as const)('%s ignores F4 and all retired hint keys', (type) => {
-    seed([question(type)]);
+  it('type 5 reveals graded hints, charges only F4 hints and accepts only oral judging', () => {
+    seed([question('multiple_options')]);
     render(<Harness />);
+
+    expect(screen.getByText('רמז ראשון')).toBeTruthy();
+    expect(screen.queryByText('רמז שני')).toBeNull();
+    expect(screen.queryByText('רמז שלישי')).toBeNull();
+    expect(document.querySelectorAll('.live-answer-tile')).toHaveLength(0);
+
+    key('Enter');
+    fireEvent.click(
+      document.querySelector('.live-question--multiple-options')!,
+    );
+    expect(useLiveStore.getState().gamePhase).toBe('playing');
+    expect(useLiveStore.getState().selectedAnswerIds).toEqual([]);
+
     key('F4');
-    key('h');
-    key('י');
-    expect(useLiveStore.getState().revealedHintsForCurrentQuestion).toBe(0);
-    expect(useLiveStore.getState().potentialPointsForCurrentQuestion).toBe(10);
-    expect(screen.queryByText('רמז טקסט')).toBeNull();
+    expect(screen.getByText('רמז שני')).toBeTruthy();
+    expect(useLiveStore.getState().potentialPointsForCurrentQuestion).toBe(8);
+    expect(useLiveStore.getState().statsByContestant.get(1)?.hintsUsed).toBe(1);
+
+    key('F4');
+    expect(screen.getByText('רמז שלישי')).toBeTruthy();
+    expect(useLiveStore.getState().potentialPointsForCurrentQuestion).toBe(5);
+    expect(useLiveStore.getState().statsByContestant.get(1)?.hintsUsed).toBe(2);
+
+    key('F4');
+    expect(useLiveStore.getState().potentialPointsForCurrentQuestion).toBe(5);
+    expect(useLiveStore.getState().statsByContestant.get(1)?.hintsUsed).toBe(2);
+
+    key('F1');
+    expect(screen.getByText('תשובה נכונה!')).toBeTruthy();
+    expect(useLiveStore.getState().lastAnswerResult?.pointsAwarded).toBe(5);
   });
+
+  it.each(['true_false', 'open_answer', 'association_hints'] as const)(
+    '%s ignores F4 and all retired hint keys',
+    (type) => {
+      seed([question(type)]);
+      render(<Harness />);
+      key('F4');
+      key('h');
+      key('י');
+      expect(useLiveStore.getState().revealedHintsForCurrentQuestion).toBe(0);
+      expect(useLiveStore.getState().potentialPointsForCurrentQuestion).toBe(
+        10,
+      );
+      expect(screen.queryByText('רמז טקסט')).toBeNull();
+    },
+  );
 
   it('pause, overlays, contestant navigation, arrows, Esc and repeat guards', () => {
     seed();
@@ -515,6 +551,40 @@ describe('live controls and screens', () => {
     expect(screen.getByText('לצאת מהמשחק?')).toBeTruthy();
   });
 
+  it('marks type 5 F1/F2/F4 shortcuts relevant and selection shortcuts irrelevant', () => {
+    render(
+      <KeyboardCheatSheet
+        open
+        questionType="multiple_options"
+        onOpenChange={() => undefined}
+      />,
+    );
+
+    for (const action of ['סימון תשובה כ"נכונה"', 'סימון תשובה כ"שגויה"']) {
+      expect(
+        screen.getByText(action).closest('tr')?.getAttribute('data-relevant'),
+      ).toBe('true');
+    }
+    expect(
+      screen
+        .getByText(/חשיפת רמז/)
+        .closest('tr')
+        ?.getAttribute('data-relevant'),
+    ).toBe('true');
+    expect(
+      screen
+        .getByText('הגשת התשובה שנבחרה')
+        .closest('tr')
+        ?.getAttribute('data-relevant'),
+    ).toBe('false');
+    expect(
+      screen
+        .getByText('בחירת תשובה מהאפשרויות על המסך')
+        .closest('tr')
+        ?.getAttribute('data-relevant'),
+    ).toBe('false');
+  });
+
   it('prevents native F-key behavior and gates F1/F2/F4 by question context', () => {
     seed([question('open_answer')]);
     render(<Harness />);
@@ -530,6 +600,15 @@ describe('live controls and screens', () => {
       key('F4', { key: 'Unidentified', code: 'F4' }).defaultPrevented,
     ).toBe(true);
     expect(useLiveStore.getState().fiftyFiftyHiddenIdsByQuestion.size).toBe(1);
+
+    seed([question('multiple_options')]);
+    expect(isSelectionQuestion('multiple_options')).toBe(false);
+    expect(key('Enter').defaultPrevented).toBe(true);
+    expect(useLiveStore.getState().gamePhase).toBe('playing');
+    expect(key('F4').defaultPrevented).toBe(true);
+    expect(useLiveStore.getState().revealedHintsForCurrentQuestion).toBe(1);
+    expect(key('F1').defaultPrevented).toBe(true);
+    expect(useLiveStore.getState().lastAnswerResult?.isCorrect).toBe(true);
   });
 
   it.each(types)(
@@ -740,5 +819,9 @@ describe('audio, timer and data compatibility', () => {
     expect(calculatePotentialPoints(question('association_hints'), 99)).toBe(
       10,
     );
+    const gradedOralQuestion = question('multiple_options');
+    expect(calculatePotentialPoints(gradedOralQuestion, 0)).toBe(10);
+    expect(calculatePotentialPoints(gradedOralQuestion, 1)).toBe(8);
+    expect(calculatePotentialPoints(gradedOralQuestion, 2)).toBe(5);
   });
 });

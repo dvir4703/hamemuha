@@ -31,13 +31,8 @@ const shortcuts: ShortcutRow[] = [
     keys: ['Enter'],
     action: 'הגשת התשובה שנבחרה',
     context:
-      'שאלות עם אפשרויות: אמריקאית, נכון / לא נכון, אופציות מרובה ואסוציאציה — בוחרים בעכבר ואז Enter',
-    types: [
-      'multiple_choice',
-      'true_false',
-      'multiple_options',
-      'association_hints',
-    ],
+      'שאלות עם אפשרויות: אמריקאית, נכון / לא נכון ואסוציאציה — בוחרים בעכבר ואז Enter',
+    types: ['multiple_choice', 'true_false', 'association_hints'],
   },
   {
     keys: ['Enter'],
@@ -52,21 +47,20 @@ const shortcuts: ShortcutRow[] = [
   {
     keys: ['F1'],
     action: 'סימון תשובה כ"נכונה"',
-    context: 'רק ב"השלם משפט" וב"תשובה פתוחה"',
-    types: ['complete_sentence', 'open_answer'],
+    context: 'ב"השלם משפט", "תשובה פתוחה" ו"אופציות מרובה"',
+    types: ['complete_sentence', 'open_answer', 'multiple_options'],
   },
   {
     keys: ['F2'],
     action: 'סימון תשובה כ"שגויה"',
-    context: 'רק ב"השלם משפט" וב"תשובה פתוחה"',
-    types: ['complete_sentence', 'open_answer'],
+    context: 'ב"השלם משפט", "תשובה פתוחה" ו"אופציות מרובה"',
+    types: ['complete_sentence', 'open_answer', 'multiple_options'],
   },
   {
     keys: ['F4'],
-    action:
-      'חשיפת רמז ("השלם משפט") / רמז 50-50 שמסתיר חצי מהתשובות השגויות (אמריקאית)',
+    action: 'חשיפת רמז ("השלם משפט" ו"אופציות מרובה") / רמז 50-50 (אמריקאית)',
     context: 'בסוגי השאלות המתאימים',
-    types: ['complete_sentence', 'multiple_choice'],
+    types: ['complete_sentence', 'multiple_options', 'multiple_choice'],
   },
   { keys: ['→'], action: 'מעבר לשאלה הבאה', context: 'במהלך המשחק' },
   { keys: ['←'], action: 'חזרה לשאלה הקודמת', context: 'במהלך המשחק' },
@@ -81,12 +75,7 @@ const shortcuts: ShortcutRow[] = [
     keys: ['עכבר'],
     action: 'בחירת תשובה מהאפשרויות על המסך',
     context: 'לאחר הבחירה לוחצים Enter להגשה',
-    types: [
-      'multiple_choice',
-      'true_false',
-      'multiple_options',
-      'association_hints',
-    ],
+    types: ['multiple_choice', 'true_false', 'association_hints'],
   },
 ];
 
@@ -253,8 +242,8 @@ export function KeyboardCheatSheet({
 
             <footer className="mt-6 flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm font-semibold text-white/42">
-                ב"השלם משפט" המנחה לא מקליד — הוא שופט בעל־פה באמצעות F1/F2,
-                והמערכת ממלאת את התשובה הנכונה אוטומטית.
+                בשאלות בעל־פה המנחה שופט באמצעות F1/F2. ב"השלם משפט" המערכת
+                ממלאת את התשובה הנכונה אוטומטית.
               </p>
               <button
                 type="button"

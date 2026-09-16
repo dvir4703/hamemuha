@@ -22,7 +22,7 @@ CREATE TABLE questions (
     question_text   TEXT NOT NULL,
     image_path      TEXT,
     explanation     TEXT,
-    correct_answer_text TEXT, -- לסוגים 3 (השלם משפט) ו-4 (תשובה פתוחה) בלבד
+    correct_answer_text TEXT, -- לסוגים 3 (השלם משפט), 4 (תשובה פתוחה) ו-5 (אופציות מרובה)
     points          INTEGER NOT NULL DEFAULT 10,
     time_limit      INTEGER,
     display_order   INTEGER NOT NULL,
@@ -31,7 +31,7 @@ CREATE TABLE questions (
     FOREIGN KEY (contestant_id) REFERENCES contestants(id) ON DELETE CASCADE
 );
 
--- לסוגים 1 (אמריקאית), 2 (נכון/לא נכון), 5 (אופציות מרובה), 6 (אסוציאציה+רמזים)
+-- לסוגים 1 (אמריקאית), 2 (נכון/לא נכון) ו-6 (אסוציאציה+רמזים)
 CREATE TABLE answers (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     question_id     INTEGER NOT NULL,
@@ -42,7 +42,7 @@ CREATE TABLE answers (
     FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
 );
 
--- לסוג 3 (חשיפת אות / רמז טקסטואלי) ולסוג 6 (אסוציאציות)
+-- לסוג 3 (חשיפת אות / רמז טקסטואלי) ולסוג 5 (רמזים מדורגים)
 CREATE TABLE hints (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     question_id     INTEGER NOT NULL,

@@ -307,7 +307,11 @@ export function duplicateContestant(id: number): Contestant {
       const newQuestionId = Number(questionResult.lastInsertRowid);
       questionIdMap.set(question.id, newQuestionId);
 
-      for (const answer of answersByQuestion.get(question.id) ?? []) {
+      const questionAnswers =
+        question.question_type === 'multiple_options'
+          ? []
+          : (answersByQuestion.get(question.id) ?? []);
+      for (const answer of questionAnswers) {
         insertAnswer.run(
           newQuestionId,
           answer.answer_text,

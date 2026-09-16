@@ -10,6 +10,59 @@ export const types: QuestionType[] = [
   'association_hints',
 ];
 export function question(type: QuestionType, id = 1): QuestionWithRelations {
+  const selectionQuestion = [
+    'multiple_choice',
+    'true_false',
+    'association_hints',
+  ].includes(type);
+  const hints =
+    type === 'complete_sentence'
+      ? [
+          {
+            id: id * 100 + 1,
+            question_id: id,
+            hint_type: 'letter_reveal' as const,
+            hint_text: '[1,3]',
+            hint_order: 1,
+            points_penalty: 2,
+          },
+          {
+            id: id * 100 + 2,
+            question_id: id,
+            hint_type: 'text' as const,
+            hint_text: 'רמז טקסט',
+            hint_order: 2,
+            points_penalty: 1,
+          },
+        ]
+      : type === 'multiple_options'
+        ? [
+            {
+              id: id * 100 + 1,
+              question_id: id,
+              hint_type: 'text' as const,
+              hint_text: 'רמז ראשון',
+              hint_order: 1,
+              points_penalty: 1,
+            },
+            {
+              id: id * 100 + 2,
+              question_id: id,
+              hint_type: 'text' as const,
+              hint_text: 'רמז שני',
+              hint_order: 2,
+              points_penalty: 2,
+            },
+            {
+              id: id * 100 + 3,
+              question_id: id,
+              hint_type: 'text' as const,
+              hint_text: 'רמז שלישי',
+              hint_order: 3,
+              points_penalty: 3,
+            },
+          ]
+        : [];
   return {
     id,
     quiz_id: 1,
@@ -24,35 +77,17 @@ export function question(type: QuestionType, id = 1): QuestionWithRelations {
     time_limit: null,
     display_order: id,
     shuffle_answers: false,
-    answers: Array.from(
-      { length: type === 'true_false' ? 2 : 6 },
-      (_, index) => ({
-        id: id * 10 + index,
-        question_id: id,
-        answer_text: `אפשרות ${index + 1}`,
-        image_path: null,
-        is_correct: index === 0 || (type !== 'true_false' && index === 1),
-        display_order: index + 1,
-      }),
-    ),
-    hints: [
-      {
-        id: 1,
-        question_id: id,
-        hint_type: 'letter_reveal',
-        hint_text: '[1,3]',
-        hint_order: 1,
-        points_penalty: 2,
-      },
-      {
-        id: 2,
-        question_id: id,
-        hint_type: 'text',
-        hint_text: 'רמז טקסט',
-        hint_order: 2,
-        points_penalty: 1,
-      },
-    ],
+    answers: selectionQuestion
+      ? Array.from({ length: type === 'true_false' ? 2 : 6 }, (_, index) => ({
+          id: id * 10 + index,
+          question_id: id,
+          answer_text: `אפשרות ${index + 1}`,
+          image_path: null,
+          is_correct: index === 0 || (type !== 'true_false' && index === 1),
+          display_order: index + 1,
+        }))
+      : [],
+    hints,
   };
 }
 export function seed(

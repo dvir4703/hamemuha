@@ -109,7 +109,6 @@ function validateQuestionInput(data: QuestionMutationInput): void {
 
   switch (data.questionType) {
     case 'multiple_choice':
-    case 'multiple_options':
       validateAnswers(data.answers);
       break;
     case 'true_false':
@@ -148,6 +147,16 @@ function validateQuestionInput(data: QuestionMutationInput): void {
     }
     case 'open_answer':
       requireNonEmpty(data.correctAnswerText ?? '', 'יש להזין תשובה נכונה.');
+      break;
+    case 'multiple_options':
+      requireNonEmpty(data.correctAnswerText ?? '', 'יש להזין תשובה נכונה.');
+      if (data.hints.length === 0) {
+        throw new Error('יש להוסיף לפחות רמז אחד.');
+      }
+      if (data.hints.some((hint) => hint.hintType !== 'text')) {
+        throw new Error('בסוג שאלה זה ניתן להוסיף רמזים טקסטואליים בלבד.');
+      }
+      validateHints(data.hints);
       break;
     case 'association_hints':
       validateAnswers(data.answers);
@@ -232,10 +241,11 @@ function insertQuestion(
   const usesAnswers = [
     'multiple_choice',
     'true_false',
-    'multiple_options',
     'association_hints',
   ].includes(data.questionType);
-  const usesHints = data.questionType === 'complete_sentence';
+  const usesHints =
+    data.questionType === 'complete_sentence' ||
+    data.questionType === 'multiple_options';
   replaceAnswers(database, questionId, usesAnswers ? data.answers : []);
   replaceHints(database, questionId, usesHints ? data.hints : []);
   return questionId;
@@ -373,10 +383,11 @@ export function updateQuestion(
     const usesAnswers = [
       'multiple_choice',
       'true_false',
-      'multiple_options',
       'association_hints',
     ].includes(data.questionType);
-    const usesHints = data.questionType === 'complete_sentence';
+    const usesHints =
+      data.questionType === 'complete_sentence' ||
+      data.questionType === 'multiple_options';
     replaceAnswers(database, id, usesAnswers ? data.answers : []);
     if (questionTypeChanged || data.questionType !== 'association_hints') {
       replaceHints(database, id, usesHints ? data.hints : []);

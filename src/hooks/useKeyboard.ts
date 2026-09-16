@@ -94,13 +94,14 @@ export function useKeyboard({
       if (state.gamePhase !== 'playing' || !question) return;
       const isOral =
         question.question_type === 'complete_sentence' ||
-        question.question_type === 'open_answer';
+        question.question_type === 'open_answer' ||
+        question.question_type === 'multiple_options';
       if (key === 'F1' && isOral)
         state.submitAnswer(true, state.potentialPointsForCurrentQuestion);
       if (key === 'F2' && isOral) state.submitAnswer(false, 0);
       if (
         key === 'F4' &&
-        ['multiple_choice', 'complete_sentence'].includes(
+        ['multiple_choice', 'complete_sentence', 'multiple_options'].includes(
           question.question_type,
         )
       ) {

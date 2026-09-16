@@ -20,6 +20,7 @@ import { OpenAnswerFields } from '../../components/quiz/QuestionTypeFields/OpenA
 import { TrueFalseFields } from '../../components/quiz/QuestionTypeFields/TrueFalseFields';
 import {
   createAnswerDraft,
+  createHintDraft,
   type AnswerDraft,
   type FieldErrors,
   type HintDraft,
@@ -170,11 +171,16 @@ export default function QuestionForm() {
       );
       let letterIndex = 0;
       setHints(
-        question.question_type === 'complete_sentence'
+        question.question_type === 'complete_sentence' ||
+          question.question_type === 'multiple_options'
           ? question.hints.map((hint) => ({
               key: crypto.randomUUID(),
-              hintType: hint.hint_type,
+              hintType:
+                question.question_type === 'multiple_options'
+                  ? 'text'
+                  : hint.hint_type,
               hintText:
+                question.question_type === 'complete_sentence' &&
                 hint.hint_type === 'letter_reveal'
                   ? serializeRevealPositions(letterPositions[letterIndex++])
                   : (hint.hint_text ?? ''),
@@ -201,7 +207,7 @@ export default function QuestionForm() {
     setShuffleAnswers(false);
     setTrueFalseCorrect('true');
     setAnswers(defaultAnswers());
-    setHints([]);
+    setHints(type === 'multiple_options' ? [createHintDraft('text')] : []);
     setPrerevealedPositions([]);
     setErrors({});
   };
@@ -224,11 +230,7 @@ export default function QuestionForm() {
   const validate = (): FormErrors => {
     const next: FormErrors = {};
     if (!contestantId) next.contestantId = 'יש לבחור מתמודד.';
-    if (!questionText.trim())
-      next.questionText =
-        questionType === 'multiple_options'
-          ? 'יש להזין את טקסט האלמנט המרכזי.'
-          : 'יש להזין טקסט לשאלה.';
+    if (!questionText.trim()) next.questionText = 'יש להזין טקסט לשאלה.';
     if (!Number.isInteger(points) || points < 0)
       next.points = 'הניקוד חייב להיות מספר שלם שאינו שלילי.';
     if (!isContestantTiming && !isUnlimitedTime && !isValidTimeLimit(timeLimit))
@@ -236,24 +238,31 @@ export default function QuestionForm() {
 
     if (
       questionType === 'complete_sentence' ||
-      questionType === 'open_answer'
+      questionType === 'open_answer' ||
+      questionType === 'multiple_options'
     ) {
       if (!correctAnswerText.trim())
         next.correctAnswerText = 'יש להזין תשובה נכונה.';
     }
-    if (
-      ['multiple_choice', 'multiple_options', 'association_hints'].includes(
-        questionType,
-      )
-    ) {
+    if (['multiple_choice', 'association_hints'].includes(questionType)) {
       if (answers.length < 2) next.answers = 'יש להוסיף לפחות שתי אפשרויות.';
       else if (answers.some((answer) => !answer.answerText.trim()))
         next.answers = 'יש למלא טקסט בכל האפשרויות.';
       else if (!answers.some((answer) => answer.isCorrect))
         next.answers = 'יש לסמן לפחות תשובה נכונה אחת.';
     }
-    if (questionType === 'complete_sentence') {
-      if (
+    if (
+      questionType === 'complete_sentence' ||
+      questionType === 'multiple_options'
+    ) {
+      if (questionType === 'multiple_options' && hints.length === 0)
+        next.hints = 'יש להוסיף לפחות רמז אחד.';
+      else if (
+        questionType === 'multiple_options' &&
+        hints.some((hint) => hint.hintType !== 'text')
+      )
+        next.hints = 'בסוג שאלה זה ניתן להוסיף רמזים טקסטואליים בלבד.';
+      else if (
         hints.some((hint) => hint.hintType === 'text' && !hint.hintText.trim())
       )
         next.hints = 'יש למלא טקסט בכל הרמזים הטקסטואליים.';
@@ -295,11 +304,9 @@ export default function QuestionForm() {
   };
 
   const buildPayload = (): QuestionMutationInput => {
-    const usesAnswers = [
-      'multiple_choice',
-      'multiple_options',
-      'association_hints',
-    ].includes(questionType);
+    const usesAnswers = ['multiple_choice', 'association_hints'].includes(
+      questionType,
+    );
     const trueFalseAnswers = [
       {
         answerText: 'נכון',
@@ -320,7 +327,9 @@ export default function QuestionForm() {
       imagePath,
       explanation: explanation.trim() || null,
       correctAnswerText:
-        questionType === 'complete_sentence' || questionType === 'open_answer'
+        questionType === 'complete_sentence' ||
+        questionType === 'open_answer' ||
+        questionType === 'multiple_options'
           ? correctAnswerText.trim()
           : null,
       prerevealedPositions:
@@ -339,9 +348,11 @@ export default function QuestionForm() {
               }))
             : [],
       hints:
-        questionType === 'complete_sentence'
+        questionType === 'complete_sentence' ||
+        questionType === 'multiple_options'
           ? hints.map((hint, index) => ({
-              hintType: hint.hintType,
+              hintType:
+                questionType === 'multiple_options' ? 'text' : hint.hintType,
               hintText: hint.hintText.trim() || null,
               hintOrder: index + 1,
               pointsPenalty: hint.pointsPenalty,
@@ -419,16 +430,18 @@ export default function QuestionForm() {
       case 'multiple_options':
         return (
           <MultipleOptionsFields
-            centralText={questionText}
+            questionText={questionText}
             mediaPath={imagePath}
             mediaUrl={mediaUrl}
             isSelectingMedia={isSelectingMedia}
-            answers={answers}
+            correctAnswerText={correctAnswerText}
+            hints={hints}
             errors={errors}
-            onCentralTextChange={setQuestionText}
+            onQuestionTextChange={setQuestionText}
             onSelectMedia={() => void selectMedia()}
             onRemoveMedia={() => setImagePath(null)}
-            onAnswersChange={setAnswers}
+            onCorrectAnswerChange={setCorrectAnswerText}
+            onHintsChange={setHints}
           />
         );
       case 'association_hints':
@@ -648,7 +661,7 @@ export default function QuestionForm() {
                 </span>
                 <h2 className="mt-3 font-display text-lg font-black">
                   {questionType === 'multiple_options'
-                    ? 'האלמנט והאופציות'
+                    ? 'שאלה, תשובה ורמזים'
                     : 'מבנה התשובה'}
                 </h2>
                 <p className="mt-1 text-sm text-ink/45">

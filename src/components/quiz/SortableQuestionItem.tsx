@@ -114,9 +114,11 @@ export function SortableQuestionItem({
           {question.question_text}
         </h3>
         <p className="mt-1 text-xs text-ink/40">
-          {question.answerCount > 0
-            ? `${question.answerCount} תשובות`
-            : 'ללא תשובות'}
+          {question.question_type === 'multiple_options'
+            ? 'תשובה בעל־פה'
+            : question.answerCount > 0
+              ? `${question.answerCount} תשובות`
+              : 'ללא תשובות'}
           {question.hintCount > 0 ? ` · ${question.hintCount} רמזים` : ''}
         </p>
       </div>

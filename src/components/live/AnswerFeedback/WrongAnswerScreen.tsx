@@ -11,7 +11,6 @@ interface WrongAnswerScreenProps {
 const optionQuestionTypes = new Set([
   'multiple_choice',
   'true_false',
-  'multiple_options',
   'association_hints',
 ]);
 const wrongImpactPieces = Array.from({ length: 9 }, (_, index) => index);

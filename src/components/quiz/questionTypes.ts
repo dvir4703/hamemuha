@@ -1,6 +1,5 @@
 import {
   CheckCircle2,
-  LayoutGrid,
   Lightbulb,
   ListChecks,
   MessageCircle,
@@ -64,8 +63,8 @@ export const QUESTION_TYPE_META: Record<QuestionType, QuestionTypeMeta> = {
   multiple_options: {
     label: 'אופציות מרובות',
     shortLabel: 'אופציות מרובות',
-    description: 'אלמנט מרכזי ומספר אפשרויות נכונות אפשריות',
-    icon: LayoutGrid,
+    description: 'שאלה בעל־פה עם רמזים שנחשפים בהדרגה',
+    icon: Lightbulb,
     accentClass: 'text-coral',
     surfaceClass: 'bg-coral/10',
   },

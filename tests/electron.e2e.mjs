@@ -38,7 +38,7 @@ for (const [index, type] of types.entries()) {
     id,
     type,
     `שאלה ${id} — ${type}`,
-    'אב גד',
+    type === 'multiple_options' ? null : 'אב גד',
     type === 'true_false' ? 30 : null,
     id,
   );
@@ -141,8 +141,13 @@ try {
     (await page.evaluate(() => window.api.question.getById(6))).hints.length,
     1,
   );
+  const migratedMultipleOptions = await page.evaluate(() =>
+    window.api.question.getById(5),
+  );
+  assert.equal(migratedMultipleOptions.correct_answer_text, 'אפשרות 1');
+  assert.equal(migratedMultipleOptions.answers.length, 0);
   console.log(
-    'PASS: legacy database migrated without deleting association hints',
+    'PASS: legacy database migrated type-5 answers and preserved association hints',
   );
 
   const firstQuestion = page
@@ -267,6 +272,8 @@ try {
   const copies = await page.evaluate(async () => {
     const q = await window.api.question.duplicate(3);
     await window.api.question.delete(q.id);
+    const legacyTypeFiveQuestionCopy = await window.api.question.duplicate(5);
+    await window.api.question.delete(legacyTypeFiveQuestionCopy.id);
     const contestant = await window.api.contestant.duplicate(1);
     const contestantQuestions = await window.api.question.getByQuizId(1);
     const cq = contestantQuestions.find(
@@ -274,20 +281,36 @@ try {
         item.contestant_id === contestant.id &&
         item.question_type === 'complete_sentence',
     );
+    const cm = contestantQuestions.find(
+      (item) =>
+        item.contestant_id === contestant.id &&
+        item.question_type === 'multiple_options',
+    );
     await window.api.contestant.delete(contestant.id);
     const quiz = await window.api.quiz.duplicate(1);
     const quizQuestions = await window.api.question.getByQuizId(quiz.id);
     const qq = quizQuestions.find(
       (item) => item.question_type === 'complete_sentence',
     );
+    const qm = quizQuestions.find(
+      (item) => item.question_type === 'multiple_options',
+    );
     await window.api.quiz.delete(quiz.id);
-    return [
-      q.prerevealed_positions,
-      cq?.prerevealed_positions,
-      qq?.prerevealed_positions,
-    ];
+    return {
+      prerevealed: [
+        q.prerevealed_positions,
+        cq?.prerevealed_positions,
+        qq?.prerevealed_positions,
+      ],
+      legacyTypeFiveAnswerCounts: [
+        legacyTypeFiveQuestionCopy.answers.length,
+        cm?.answers.length,
+        qm?.answers.length,
+      ],
+    };
   });
-  assert.deepEqual(copies, ['[0]', '[0]', '[0]']);
+  assert.deepEqual(copies.prerevealed, ['[0]', '[0]', '[0]']);
+  assert.deepEqual(copies.legacyTypeFiveAnswerCounts, [0, 0, 0]);
   await page.evaluate(() => {
     location.hash = '/quizzes/1/questions/6/edit';
   });
@@ -304,6 +327,87 @@ try {
   );
   console.log(
     'PASS: question/contestant/quiz duplication and legacy type-6 edit',
+  );
+
+  // Finish the migrated type-5 question by adding its new graded hints.
+  const legacyMultipleOptions = await page.evaluate(() =>
+    window.api.question.getById(5),
+  );
+  assert.equal(legacyMultipleOptions.answers.length, 0);
+  assert.equal(legacyMultipleOptions.hints.length, 0);
+  await page.evaluate(() => {
+    location.hash = '/quizzes/1/questions/5/edit';
+  });
+  await expect(page.getByLabel('התשובה הנכונה')).toHaveValue('אפשרות 1');
+  await page.getByLabel('התשובה הנכונה').fill('אב גד');
+  assert.equal(
+    await page.getByRole('button', { name: /הוספת אפשרות/ }).count(),
+    0,
+  );
+  for (const [index, text] of ['רמז ראשון', 'רמז שני', 'רמז שלישי'].entries()) {
+    await page.getByRole('button', { name: 'הוספת רמז' }).click();
+    await page.getByLabel(`טקסט רמז ${index + 1}`).fill(text);
+  }
+  await page.getByLabel('הפחתת נקודות לרמז 1').fill('1');
+  await page.getByLabel('הפחתת נקודות לרמז 2').fill('2');
+  await page.getByLabel('הפחתת נקודות לרמז 3').fill('3');
+  await page.getByRole('button', { name: 'שמירת שאלה' }).click();
+  await page.waitForURL('**#/quizzes/1/edit');
+  const convertedMultipleOptions = await page.evaluate(() =>
+    window.api.question.getById(5),
+  );
+  assert.equal(convertedMultipleOptions.correct_answer_text, 'אב גד');
+  assert.equal(convertedMultipleOptions.answers.length, 0);
+  assert.deepEqual(
+    convertedMultipleOptions.hints.map((hint) => ({
+      type: hint.hint_type,
+      text: hint.hint_text,
+      penalty: hint.points_penalty,
+    })),
+    [
+      { type: 'text', text: 'רמז ראשון', penalty: 1 },
+      { type: 'text', text: 'רמז שני', penalty: 2 },
+      { type: 'text', text: 'רמז שלישי', penalty: 3 },
+    ],
+  );
+  const copiedMultipleOptions = await page.evaluate(async () => {
+    const copy = await window.api.question.duplicate(5);
+    await window.api.question.delete(copy.id);
+    return copy;
+  });
+  assert.equal(copiedMultipleOptions.correct_answer_text, 'אב גד');
+  assert.equal(copiedMultipleOptions.answers.length, 0);
+  assert.equal(copiedMultipleOptions.hints.length, 3);
+  await expect(page.getByText('תשובה בעל־פה · 3 רמזים').first()).toBeVisible();
+  await page.evaluate(() => {
+    location.hash = '/quizzes/1/questions/new?contestantId=1';
+  });
+  await page.getByRole('combobox').first().selectOption('multiple_options');
+  await page.getByLabel('טקסט השאלה').fill('מי המקום המסתתר?');
+  await page.getByLabel('התשובה הנכונה').fill('ירושלים');
+  await page.getByLabel('טקסט רמז 1').fill('עיר עתיקה');
+  await page.getByRole('button', { name: 'הוספת רמז' }).click();
+  await page.getByLabel('טקסט רמז 2').fill('בירת ישראל');
+  await page.getByLabel('הפחתת נקודות לרמז 2').fill('2');
+  await page.getByRole('button', { name: 'הוספת רמז' }).click();
+  await page.getByLabel('טקסט רמז 3').fill('עיר של זהב');
+  await page.getByLabel('הפחתת נקודות לרמז 3').fill('3');
+  await page.getByRole('button', { name: 'שמירת שאלה' }).click();
+  await page.waitForURL('**#/quizzes/1/edit');
+  const createdMultipleOptions = await page.evaluate(async () => {
+    const questions = await window.api.question.getByQuizId(1);
+    const created = questions.find(
+      (question) => question.question_text === 'מי המקום המסתתר?',
+    );
+    if (created) await window.api.question.delete(created.id);
+    return created;
+  });
+  assert.ok(createdMultipleOptions);
+  assert.equal(createdMultipleOptions.correct_answer_text, 'ירושלים');
+  assert.equal(createdMultipleOptions.answers.length, 0);
+  assert.equal(createdMultipleOptions.hints.length, 3);
+  console.log(
+    'PASS: type-5 create/edit persists oral answer and graded hints, cleans legacy answers and deep-copies',
   );
 
   await page.evaluate(() => {
@@ -471,22 +575,45 @@ try {
     'PASS: types 3/4 oral judging, multi-letter hint, filled celebration and full wrong answer',
   );
 
-  for (const type of ['multiple-options', 'association']) {
-    await expect(page.locator(`.live-question--${type}`)).toBeVisible();
-    await expect(page.locator('.live-answer-tile')).toHaveCount(6);
-    await page.keyboard.press('F4');
-    await page.keyboard.press('F1');
-    await page.keyboard.press('F2');
-    await expect(page.locator('.live-answer-tile')).toHaveCount(6);
-    await expect(page.getByText('10 נקודות', { exact: true })).toBeVisible();
-    assert.equal(await page.getByText('רמז מדורג ישן').count(), 0);
-    if (type === 'association') await screenshot('type-6-association.png');
-    for (const name of ['אפשרות 1', 'אפשרות 2'])
-      await page.getByRole('button', { name: new RegExp(name) }).click();
-    await page.keyboard.press('Enter');
-    await expect(page.getByText('תשובה נכונה!', { exact: true })).toBeVisible();
-    await page.keyboard.press('Enter');
-  }
+  await expect(page.locator('.live-question--multiple-options')).toBeVisible();
+  await expect(page.locator('.live-answer-tile')).toHaveCount(0);
+  await expect(page.getByText('רמז ראשון', { exact: true })).toBeVisible();
+  await expect(page.getByText('רמז שני', { exact: true })).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await page.locator('.live-question--multiple-options').click();
+  await expect(page.locator('.live-question--multiple-options')).toBeVisible();
+  assert.equal(await page.locator('[data-answer-feedback]').count(), 0);
+  await page.keyboard.press('F2');
+  await expect(page.getByText('אב גד', { exact: true })).toBeVisible();
+  await page.keyboard.press('1');
+  await expect(page.getByText('רמז ראשון', { exact: true })).toBeVisible();
+  await page.keyboard.press('F4');
+  await expect(page.getByText('רמז שני', { exact: true })).toBeVisible();
+  await expect(page.getByText('8 נקודות', { exact: true })).toBeVisible();
+  await page.keyboard.press('F4');
+  await expect(page.getByText('רמז שלישי', { exact: true })).toBeVisible();
+  await expect(page.getByText('5 נקודות', { exact: true })).toBeVisible();
+  await page.keyboard.press('F4');
+  await expect(page.getByText('5 נקודות', { exact: true })).toBeVisible();
+  await screenshot('type-5-graded-hints.png');
+  await page.keyboard.press('F1');
+  await expect(page.getByText('תשובה נכונה!', { exact: true })).toBeVisible();
+  await page.keyboard.press('Enter');
+
+  await expect(page.locator('.live-question--association')).toBeVisible();
+  await expect(page.locator('.live-answer-tile')).toHaveCount(6);
+  await page.keyboard.press('F4');
+  await page.keyboard.press('F1');
+  await page.keyboard.press('F2');
+  await expect(page.locator('.live-answer-tile')).toHaveCount(6);
+  await expect(page.getByText('10 נקודות', { exact: true })).toBeVisible();
+  assert.equal(await page.getByText('רמז מדורג ישן').count(), 0);
+  await screenshot('type-6-association.png');
+  for (const name of ['אפשרות 1', 'אפשרות 2'])
+    await page.getByRole('button', { name: new RegExp(name) }).click();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('תשובה נכונה!', { exact: true })).toBeVisible();
+  await page.keyboard.press('Enter');
   await expect(page.locator('.live-scoreboard')).toBeVisible();
   await expect(page.getByRole('img', { name: /החידון והחוויה/ })).toBeVisible();
   await screenshot('scoreboard-branding.png');
@@ -494,9 +621,10 @@ try {
   const savedStats = results
     .prepare('SELECT * FROM contestant_results ORDER BY id DESC LIMIT 1')
     .get();
-  assert.equal(savedStats.total_score, 35);
+  assert.equal(savedStats.total_score, 30);
   assert.equal(savedStats.correct_count, 4);
   assert.equal(savedStats.wrong_count, 2);
+  assert.equal(savedStats.hints_used, 4);
   results.close();
   assert.deepEqual(errors, []);
   console.log(

@@ -6,6 +6,7 @@ import { app } from 'electron';
 import initialMigration from './migrations/001_initial.sql?raw';
 import prerevealedMigration from './migrations/002_prerevealed_positions.sql?raw';
 import timingMigration from './migrations/003_timing_modes.sql?raw';
+import multipleOptionsOralHintsMigration from './migrations/004_multiple_options_oral_hints.sql?raw';
 
 type ExistingTable = {
   name: string;
@@ -57,6 +58,12 @@ class DatabaseConnection {
     if (!quizColumns.some((column) => column.name === 'timing_mode')) {
       connection.transaction(() => connection.exec(timingMigration))();
     }
+
+    // This data migration is intentionally idempotent: new type-5 questions
+    // have no answer rows, while legacy rows are normalized on first open.
+    connection.transaction(() =>
+      connection.exec(multipleOptionsOralHintsMigration),
+    )();
 
     this.connection = connection;
     return connection;

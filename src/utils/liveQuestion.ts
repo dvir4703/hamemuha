@@ -7,18 +7,14 @@ export function getOrderedHints(question: QuestionWithRelations): Hint[] {
 }
 
 export function getRevealableHints(question: QuestionWithRelations): Hint[] {
-  return question.question_type === 'complete_sentence'
-    ? getOrderedHints(question)
-    : [];
+  const hints = getOrderedHints(question);
+  if (question.question_type === 'complete_sentence') return hints;
+  if (question.question_type === 'multiple_options') return hints.slice(1);
+  return [];
 }
 
 export function isSelectionQuestion(type: QuestionType): boolean {
-  return [
-    'multiple_choice',
-    'true_false',
-    'multiple_options',
-    'association_hints',
-  ].includes(type);
+  return ['multiple_choice', 'true_false', 'association_hints'].includes(type);
 }
 
 export function chooseFiftyFiftyHiddenIds(
