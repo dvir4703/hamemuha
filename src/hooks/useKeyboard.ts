@@ -36,7 +36,7 @@ export function useKeyboard({
         isEditableTarget(event.target)
       )
         return;
-      const key = ['F1', 'F2', 'F4'].includes(event.code)
+      const key = ['F1', 'F2', 'F3', 'F4'].includes(event.code)
         ? event.code
         : event.key;
       const handled =
@@ -44,6 +44,7 @@ export function useKeyboard({
           'Enter',
           'F1',
           'F2',
+          'F3',
           'F4',
           'Escape',
           'ArrowRight',
@@ -71,6 +72,7 @@ export function useKeyboard({
         return;
       }
       switch (key) {
+        case 'F3':
         case 'ArrowRight':
           state.nextQuestion();
           return;
@@ -82,7 +84,9 @@ export function useKeyboard({
           state.togglePause();
           return;
         case 'Enter':
-          if (state.gamePhase === 'showing_answer') state.nextQuestion();
+          if (state.gamePhase === 'playing' && !question)
+            state.nextContestant();
+          else if (state.gamePhase === 'showing_answer') state.nextQuestion();
           else if (
             state.gamePhase === 'playing' &&
             question &&
@@ -101,9 +105,12 @@ export function useKeyboard({
       if (key === 'F2' && isOral) state.submitAnswer(false, 0);
       if (
         key === 'F4' &&
-        ['multiple_choice', 'complete_sentence', 'multiple_options'].includes(
-          question.question_type,
-        )
+        [
+          'multiple_choice',
+          'complete_sentence',
+          'multiple_options',
+          'association_hints',
+        ].includes(question.question_type)
       ) {
         state.revealNextHint();
         if (

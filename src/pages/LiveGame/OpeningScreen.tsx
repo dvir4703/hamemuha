@@ -4,17 +4,14 @@ import { motion, useReducedMotion } from 'framer-motion';
 
 import companyLogo from '../../assets/images/company-logo.png';
 import businessLogo from '../../assets/images/לוגו יואב מעודכן.png';
-import type { Quiz } from '../../types';
 
 interface OpeningScreenProps {
-  quiz: Quiz | null;
   canStart: boolean;
   enabled: boolean;
   onBeginIntro: () => void;
 }
 
 export function OpeningScreen({
-  quiz,
   canStart,
   enabled,
   onBeginIntro,
@@ -45,7 +42,7 @@ export function OpeningScreen({
       <div className="live-stage__beam" aria-hidden="true" />
 
       <main className="relative mx-auto grid min-h-[calc(100vh-4rem)] max-w-7xl place-items-center text-center">
-        <section className="w-full" aria-labelledby="opening-quiz-name">
+        <section className="w-full" aria-label="פתיחת החידון והחוויה">
           <motion.div
             initial={
               shouldReduceMotion
@@ -99,12 +96,6 @@ export function OpeningScreen({
               ease: [0.16, 0.84, 0.22, 1],
             }}
           >
-            <h1
-              id="opening-quiz-name"
-              className="live-opening__title mx-auto max-w-6xl font-display text-[clamp(3.75rem,9vw,8.5rem)] font-extrabold leading-[0.95]"
-            >
-              {quiz?.name ?? 'החידון והחוויה'}
-            </h1>
             <motion.p
               initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -125,7 +116,7 @@ export function OpeningScreen({
           <motion.button
             type="button"
             onClick={onBeginIntro}
-            disabled={!canStart}
+            disabled={!canStart || !enabled}
             initial={shouldReduceMotion ? false : { opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.98, duration: 0.44 }}

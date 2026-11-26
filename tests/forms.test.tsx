@@ -36,6 +36,7 @@ function FormHarness() {
 }
 
 function MultipleOptionsHarness() {
+  const [initial, setInitial] = useState(1);
   const [question, setQuestion] = useState('מי הדמות המסתתרת?');
   const [answer, setAnswer] = useState('הדמות');
   const [hints, setHints] = useState<HintDraft[]>([
@@ -46,6 +47,8 @@ function MultipleOptionsHarness() {
 
   return (
     <MultipleOptionsFields
+      initialHintCount={initial}
+      onInitialHintCountChange={setInitial}
       questionText={question}
       mediaPath={null}
       mediaUrl={null}
@@ -97,15 +100,20 @@ it('blocks every letter already used by prereveal or another reveal hint', () =>
     '{"pre":[0],"hints":[[],[]]}',
   );
 });
-it('association editor requires only answer options', () => {
+it('association editor includes optional text hints and initial count', () => {
   render(
     <AssociationHintsFields
+      hints={[]}
+      initialHintCount={0}
+      onHintsChange={() => undefined}
+      onInitialHintCountChange={() => undefined}
       answers={[]}
       errors={{}}
       onAnswersChange={() => undefined}
     />,
   );
-  expect(screen.queryByText(/רמז/)).toBeNull();
+  expect(screen.getByRole('button', { name: 'הוספת רמז' })).toBeTruthy();
+  expect(screen.getByLabelText('מספר רמזים בתחילת השאלה')).toBeTruthy();
   expect(screen.getByRole('button', { name: /הוספת אפשרות/ })).toBeTruthy();
 });
 
@@ -118,7 +126,11 @@ it('multiple-options editor uses an oral answer and graded text hints', () => {
     (screen.getByLabelText('התשובה הנכונה') as HTMLInputElement).value,
   ).toBe('הדמות');
   expect(screen.queryByRole('button', { name: /הוספת אפשרות/ })).toBeNull();
-  expect(screen.getByText('גלוי ראשון')).toBeTruthy();
+  expect(screen.getByText('גלוי בהתחלה')).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('מספר רמזים בתחילת השאלה'), {
+    target: { value: '2' },
+  });
+  expect(screen.getAllByText('גלוי בהתחלה')).toHaveLength(2);
   expect(screen.getAllByLabelText(/טקסט רמז/)).toHaveLength(3);
   expect(
     (screen.getByLabelText('הפחתת נקודות לרמז 1') as HTMLInputElement)

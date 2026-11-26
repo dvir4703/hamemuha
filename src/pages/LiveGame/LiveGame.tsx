@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { AnswerFeedbackScreen } from '../../components/live/AnswerFeedback/AnswerFeedbackScreen';
+import { FittedLiveContent } from '../../components/live/FittedLiveContent';
 import { KeyboardCheatSheet } from '../../components/live/KeyboardCheatSheet';
 import { LiveConfirmationDialog } from '../../components/live/LiveConfirmationDialog';
 import { LiveQuestionRenderer } from '../../components/live/LiveQuestionRenderer';
@@ -191,7 +192,6 @@ export default function LiveGame() {
     return (
       <>
         <OpeningScreen
-          quiz={quiz}
           canStart={contestants.length > 0}
           enabled={!cheatSheetOpen && !exitConfirmationOpen}
           onBeginIntro={beginIntroVideo}
@@ -331,25 +331,32 @@ export default function LiveGame() {
                 }
                 className="live-stage__question-transition"
               >
-                {isShowingFeedback && lastAnswerResult ? (
-                  <AnswerFeedbackScreen
-                    question={currentQuestion}
-                    result={lastAnswerResult}
-                  />
-                ) : (
-                  <LiveQuestionRenderer
-                    key={`${currentContestant.id}-${currentQuestion.id}-${questionEntrySequence}`}
-                    question={currentQuestion}
-                    revealedHints={revealedHints}
-                    timeoutExpired={
-                      !isContestantTiming && questionTimer.hasExpired
-                    }
-                    contestantTimeExpired={
-                      isContestantTiming && contestantTimer.hasExpired
-                    }
-                    blocked={exitConfirmationOpen || cheatSheetOpen}
-                  />
-                )}
+                <FittedLiveContent
+                  fit={
+                    currentQuestion.question_type === 'complete_sentence' ||
+                    Boolean(currentQuestion.image_path)
+                  }
+                >
+                  {isShowingFeedback && lastAnswerResult ? (
+                    <AnswerFeedbackScreen
+                      question={currentQuestion}
+                      result={lastAnswerResult}
+                    />
+                  ) : (
+                    <LiveQuestionRenderer
+                      key={`${currentContestant.id}-${currentQuestion.id}-${questionEntrySequence}`}
+                      question={currentQuestion}
+                      revealedHints={revealedHints}
+                      timeoutExpired={
+                        !isContestantTiming && questionTimer.hasExpired
+                      }
+                      contestantTimeExpired={
+                        isContestantTiming && contestantTimer.hasExpired
+                      }
+                      blocked={exitConfirmationOpen || cheatSheetOpen}
+                    />
+                  )}
+                </FittedLiveContent>
               </div>
             ) : null
           ) : (

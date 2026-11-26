@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { useImageUrl } from '../../../hooks/useImageUrl';
 import type { Answer, QuestionWithRelations } from '../../../types';
 import { useLiveStore } from '../../../store/liveStore';
+import { hasHebrewMarks } from '../../../utils/hebrewText';
 
 interface AnswerSelectionProps {
   question: QuestionWithRelations;
@@ -73,7 +74,12 @@ function AnswerTile({
             <img src={imageUrl} alt="" />
           </span>
         ) : null}
-        <span className="live-answer-tile__text">{answer.answer_text}</span>
+        <span
+          className="live-answer-tile__text"
+          data-niqqud={hasHebrewMarks(answer.answer_text)}
+        >
+          {answer.answer_text}
+        </span>
       </span>
 
       <span

@@ -1,8 +1,14 @@
+import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Music2 } from 'lucide-react';
 
 import { useMediaUrl } from '../../../hooks/useMediaUrl';
 import { getQuestionMediaType } from '../../../utils/media';
+import { hasHebrewMarks } from '../../../utils/hebrewText';
+import {
+  pauseQuestionLoopSoundForMedia,
+  resumeQuestionLoopSoundAfterMedia,
+} from '../../../utils/liveSounds';
 
 interface LiveQuestionHeaderProps {
   headingId: string;
@@ -19,6 +25,12 @@ export function LiveQuestionHeader({
 }: LiveQuestionHeaderProps) {
   const mediaUrl = useMediaUrl(imagePath);
   const mediaType = getQuestionMediaType(imagePath);
+
+  useEffect(() => {
+    if (mediaType === 'video' || mediaType === 'audio') {
+      return resumeQuestionLoopSoundAfterMedia;
+    }
+  }, [imagePath, mediaType]);
 
   return (
     <motion.header
@@ -45,8 +57,13 @@ export function LiveQuestionHeader({
             <video
               src={mediaUrl}
               controls
+              autoPlay
               playsInline
-              preload="metadata"
+              preload="auto"
+              onPlay={pauseQuestionLoopSoundForMedia}
+              onPause={resumeQuestionLoopSoundAfterMedia}
+              onEnded={resumeQuestionLoopSoundAfterMedia}
+              onError={resumeQuestionLoopSoundAfterMedia}
               aria-label="וידאו מצורף לשאלה"
             />
           ) : null}
@@ -57,7 +74,12 @@ export function LiveQuestionHeader({
               <audio
                 src={mediaUrl}
                 controls
-                preload="metadata"
+                autoPlay
+                preload="auto"
+                onPlay={pauseQuestionLoopSoundForMedia}
+                onPause={resumeQuestionLoopSoundAfterMedia}
+                onEnded={resumeQuestionLoopSoundAfterMedia}
+                onError={resumeQuestionLoopSoundAfterMedia}
                 aria-label="אודיו מצורף לשאלה"
               />
             </div>
@@ -76,6 +98,7 @@ export function LiveQuestionHeader({
             ease: [0.22, 0.82, 0.24, 1],
           }}
           className="live-question__title"
+          data-niqqud={hasHebrewMarks(title)}
         >
           {title}
         </motion.h3>

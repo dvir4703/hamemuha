@@ -22,8 +22,8 @@ const questionTypeLabels: Record<QuestionType, string> = {
   true_false: 'נכון / לא נכון',
   complete_sentence: 'השלם משפט',
   open_answer: 'תשובה פתוחה',
-  multiple_options: 'אופציות מרובה',
-  association_hints: 'אסוציאציה ורמזים',
+  multiple_options: 'מכנה משותף',
+  association_hints: 'משימת שיוך',
 };
 
 const shortcuts: ShortcutRow[] = [
@@ -31,13 +31,13 @@ const shortcuts: ShortcutRow[] = [
     keys: ['Enter'],
     action: 'הגשת התשובה שנבחרה',
     context:
-      'שאלות עם אפשרויות: אמריקאית, נכון / לא נכון ואסוציאציה — בוחרים בעכבר ואז Enter',
+      'שאלות עם אפשרויות: אמריקאית, נכון / לא נכון ומשימת שיוך — בוחרים בעכבר ואז Enter',
     types: ['multiple_choice', 'true_false', 'association_hints'],
   },
   {
     keys: ['Enter'],
     action: 'מעבר למסך הבא',
-    context: 'ממסך "תשובה נכונה" או "תשובה שגויה"',
+    context: 'ממסך המשוב לשאלה הבאה; בסיום השאלות — למתמודד הבא',
   },
   {
     keys: ['Enter'],
@@ -47,20 +47,31 @@ const shortcuts: ShortcutRow[] = [
   {
     keys: ['F1'],
     action: 'סימון תשובה כ"נכונה"',
-    context: 'ב"השלם משפט", "תשובה פתוחה" ו"אופציות מרובה"',
+    context: 'ב"השלם משפט", "תשובה פתוחה" ו"מכנה משותף"',
     types: ['complete_sentence', 'open_answer', 'multiple_options'],
   },
   {
     keys: ['F2'],
     action: 'סימון תשובה כ"שגויה"',
-    context: 'ב"השלם משפט", "תשובה פתוחה" ו"אופציות מרובה"',
+    context: 'ב"השלם משפט", "תשובה פתוחה" ו"מכנה משותף"',
     types: ['complete_sentence', 'open_answer', 'multiple_options'],
   },
   {
     keys: ['F4'],
-    action: 'חשיפת רמז ("השלם משפט" ו"אופציות מרובה") / רמז 50-50 (אמריקאית)',
+    action:
+      'חשיפת רמז ("השלם משפט", "מכנה משותף" ו"משימת שיוך") / רמז 50-50 (אמריקאית)',
     context: 'בסוגי השאלות המתאימים',
-    types: ['complete_sentence', 'multiple_options', 'multiple_choice'],
+    types: [
+      'complete_sentence',
+      'multiple_options',
+      'multiple_choice',
+      'association_hints',
+    ],
+  },
+  {
+    keys: ['F3'],
+    action: 'דילוג על שאלה',
+    context: 'השאלה תופיע בסבב החזרה הקיים של המתמודד',
   },
   { keys: ['→'], action: 'מעבר לשאלה הבאה', context: 'במהלך המשחק' },
   { keys: ['←'], action: 'חזרה לשאלה הקודמת', context: 'במהלך המשחק' },

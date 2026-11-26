@@ -48,7 +48,7 @@ function resolveTotalTimeLimit(
   if (quiz.timing_mode === 'per_question') return null;
   const limit = value === undefined ? CONTESTANT_TIME_DEFAULT : value;
   if (limit === null || !isValidContestantTimeLimit(limit)) {
-    throw new Error('הזמן הכולל חייב להיות כפולה של 10, בין 30 ל־1,200 שניות.');
+    throw new Error('הזמן הכולל חייב להיות כפולה של 5, בין 5 ל־1,200 שניות.');
   }
   return limit;
 }
@@ -262,8 +262,8 @@ export function duplicateContestant(id: number): Contestant {
           time_limit,
           display_order,
           shuffle_answers,
-          prerevealed_positions
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          prerevealed_positions, initial_hint_count
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
     );
     const insertAnswer = database.prepare(
@@ -303,6 +303,7 @@ export function duplicateContestant(id: number): Contestant {
         question.display_order,
         question.shuffle_answers,
         question.prerevealed_positions,
+        question.initial_hint_count ?? 1,
       );
       const newQuestionId = Number(questionResult.lastInsertRowid);
       questionIdMap.set(question.id, newQuestionId);

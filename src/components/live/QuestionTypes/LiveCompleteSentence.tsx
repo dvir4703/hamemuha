@@ -3,6 +3,7 @@ import { Lightbulb } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 import { getOrderedHints } from '../../../utils/liveQuestion';
+import { hasHebrewMarks } from '../../../utils/hebrewText';
 import {
   parseRevealPositions,
   resolveLetterHintPositions,
@@ -67,7 +68,9 @@ export function LiveCompleteSentence({
                   <span className="live-text-hint__icon" aria-hidden="true">
                     <Lightbulb size={21} />
                   </span>
-                  <span>{hint.hint_text}</span>
+                  <span data-niqqud={hasHebrewMarks(hint.hint_text)}>
+                    {hint.hint_text}
+                  </span>
                 </motion.article>
               ))}
           </div>

@@ -57,6 +57,7 @@ export function LiveQuestionRenderer({
       }}
       className="live-question-shell"
       data-question-type={question.question_type}
+      data-has-media={Boolean(question.image_path)}
     >
       <motion.div layout="position" className="live-question-shell__status">
         <span className="live-question-shell__points">

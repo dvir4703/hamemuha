@@ -31,7 +31,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import {
   QUESTION_TYPE_META,
@@ -63,6 +63,8 @@ function getErrorMessage(error: unknown): string {
 
 export default function QuizEditor() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedContestantId = Number(searchParams.get('contestantId'));
   const { quizId: quizIdParam } = useParams();
   const quizId = Number(quizIdParam);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
@@ -134,14 +136,17 @@ export default function QuizEditor() {
       setSelectedContestantId((current) =>
         current && loadedContestants.some((item) => item.id === current)
           ? current
-          : (loadedContestants[0]?.id ?? null),
+          : (loadedContestants.find((item) => item.id === requestedContestantId)
+              ?.id ??
+            loadedContestants[0]?.id ??
+            null),
       );
     } catch (loadError) {
       setError(getErrorMessage(loadError));
     } finally {
       setIsLoading(false);
     }
-  }, [quizId]);
+  }, [quizId, requestedContestantId]);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => void loadEditor(), 0);
@@ -296,7 +301,9 @@ export default function QuizEditor() {
       );
       const refreshed = await window.api.question.getByQuizId(quizId);
       setQuestions(refreshed);
-      setSelectedContestantId(duplicateTargetContestantId);
+      if (contestants.some((item) => item.id === duplicateTargetContestantId)) {
+        setSelectedContestantId(duplicateTargetContestantId);
+      }
       setFilter('all');
       setQuestionToDuplicate(null);
       setToast('נוצר עותק חדש של השאלה');

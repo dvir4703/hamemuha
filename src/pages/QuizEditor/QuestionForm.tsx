@@ -88,6 +88,7 @@ export default function QuestionForm() {
   );
   const [answers, setAnswers] = useState<AnswerDraft[]>(defaultAnswers);
   const [hints, setHints] = useState<HintDraft[]>([]);
+  const [initialHintCount, setInitialHintCount] = useState(1);
   const [shuffleAnswers, setShuffleAnswers] = useState(false);
   const [trueFalseCorrect, setTrueFalseCorrect] = useState<'true' | 'false'>(
     'true',
@@ -114,6 +115,9 @@ export default function QuestionForm() {
           ]);
         if (!active) return;
         if (!loadedQuiz) throw new Error('החידון לא נמצא.');
+        if (questionId !== null && !loadedQuestion) {
+          throw new Error('השאלה לא נמצאה. ייתכן שהיא נמחקה.');
+        }
         if (loadedQuestion && loadedQuestion.quiz_id !== quizId) {
           throw new Error('השאלה אינה שייכת לחידון הזה.');
         }
@@ -134,7 +138,11 @@ export default function QuestionForm() {
           setContestantId(initialContestant);
         }
       } catch (loadError) {
-        if (active) setErrors({ form: getErrorMessage(loadError) });
+        if (active) {
+          setQuiz(null);
+          setContestants([]);
+          setErrors({ form: getErrorMessage(loadError) });
+        }
       } finally {
         if (active) setIsLoading(false);
       }
@@ -153,12 +161,14 @@ export default function QuestionForm() {
       setPrerevealedPositions(
         parseRevealPositions(question.prerevealed_positions),
       );
+      setInitialHintCount(question.initial_hint_count ?? 1);
       setShuffleAnswers(question.shuffle_answers);
       setAnswers(
         question.answers.length
           ? question.answers.map((answer) => ({
               key: crypto.randomUUID(),
               answerText: answer.answer_text,
+              imagePath: answer.image_path,
               isCorrect: answer.is_correct,
             }))
           : defaultAnswers(),
@@ -172,13 +182,16 @@ export default function QuestionForm() {
       let letterIndex = 0;
       setHints(
         question.question_type === 'complete_sentence' ||
-          question.question_type === 'multiple_options'
+          ['multiple_options', 'association_hints'].includes(
+            question.question_type,
+          )
           ? question.hints.map((hint) => ({
               key: crypto.randomUUID(),
-              hintType:
-                question.question_type === 'multiple_options'
-                  ? 'text'
-                  : hint.hint_type,
+              hintType: ['multiple_options', 'association_hints'].includes(
+                question.question_type,
+              )
+                ? 'text'
+                : hint.hint_type,
               hintText:
                 question.question_type === 'complete_sentence' &&
                 hint.hint_type === 'letter_reveal'
@@ -208,6 +221,7 @@ export default function QuestionForm() {
     setTrueFalseCorrect('true');
     setAnswers(defaultAnswers());
     setHints(type === 'multiple_options' ? [createHintDraft('text')] : []);
+    setInitialHintCount(1);
     setPrerevealedPositions([]);
     setErrors({});
   };
@@ -234,7 +248,7 @@ export default function QuestionForm() {
     if (!Number.isInteger(points) || points < 0)
       next.points = 'הניקוד חייב להיות מספר שלם שאינו שלילי.';
     if (!isContestantTiming && !isUnlimitedTime && !isValidTimeLimit(timeLimit))
-      next.timeLimit = 'זמן המענה חייב להיות כפולה של 10, בין 10 ל־300 שניות.';
+      next.timeLimit = 'זמן המענה חייב להיות כפולה של 5, בין 5 ל־300 שניות.';
 
     if (
       questionType === 'complete_sentence' ||
@@ -253,12 +267,10 @@ export default function QuestionForm() {
     }
     if (
       questionType === 'complete_sentence' ||
-      questionType === 'multiple_options'
+      ['multiple_options', 'association_hints'].includes(questionType)
     ) {
-      if (questionType === 'multiple_options' && hints.length === 0)
-        next.hints = 'יש להוסיף לפחות רמז אחד.';
-      else if (
-        questionType === 'multiple_options' &&
+      if (
+        ['multiple_options', 'association_hints'].includes(questionType) &&
         hints.some((hint) => hint.hintType !== 'text')
       )
         next.hints = 'בסוג שאלה זה ניתן להוסיף רמזים טקסטואליים בלבד.';
@@ -310,11 +322,17 @@ export default function QuestionForm() {
     const trueFalseAnswers = [
       {
         answerText: 'נכון',
+        imagePath:
+          answers.find((answer) => answer.answerText === 'נכון')?.imagePath ??
+          null,
         isCorrect: trueFalseCorrect === 'true',
         displayOrder: 1,
       },
       {
         answerText: 'לא נכון',
+        imagePath:
+          answers.find((answer) => answer.answerText === 'לא נכון')
+            ?.imagePath ?? null,
         isCorrect: trueFalseCorrect === 'false',
         displayOrder: 2,
       },
@@ -332,6 +350,7 @@ export default function QuestionForm() {
         questionType === 'multiple_options'
           ? correctAnswerText.trim()
           : null,
+      initialHintCount: Math.min(initialHintCount, hints.length),
       prerevealedPositions:
         questionType === 'complete_sentence' ? prerevealedPositions : [],
       points,
@@ -343,16 +362,20 @@ export default function QuestionForm() {
           : usesAnswers
             ? answers.map((answer, index) => ({
                 answerText: answer.answerText.trim(),
+                imagePath: answer.imagePath ?? null,
                 isCorrect: answer.isCorrect,
                 displayOrder: index + 1,
               }))
             : [],
       hints:
         questionType === 'complete_sentence' ||
-        questionType === 'multiple_options'
+        ['multiple_options', 'association_hints'].includes(questionType)
           ? hints.map((hint, index) => ({
-              hintType:
-                questionType === 'multiple_options' ? 'text' : hint.hintType,
+              hintType: ['multiple_options', 'association_hints'].includes(
+                questionType,
+              )
+                ? 'text'
+                : hint.hintType,
               hintText: hint.hintText.trim() || null,
               hintOrder: index + 1,
               pointsPenalty: hint.pointsPenalty,
@@ -374,9 +397,13 @@ export default function QuestionForm() {
     setIsSaving(true);
     try {
       const payload = buildPayload();
-      if (questionId) await window.api.question.update(questionId, payload);
-      else await window.api.question.create(payload);
-      navigate(`/quizzes/${quizId}/edit`, { replace: true });
+      if (questionId) {
+        const saved = await window.api.question.update(questionId, payload);
+        if (!saved) throw new Error('השאלה לא נמצאה. ייתכן שהיא נמחקה.');
+      } else await window.api.question.create(payload);
+      navigate(`/quizzes/${quizId}/edit?contestantId=${payload.contestantId}`, {
+        replace: true,
+      });
     } catch (saveError) {
       setErrors((current) => ({
         ...current,
@@ -430,6 +457,8 @@ export default function QuestionForm() {
       case 'multiple_options':
         return (
           <MultipleOptionsFields
+            initialHintCount={initialHintCount}
+            onInitialHintCountChange={setInitialHintCount}
             questionText={questionText}
             mediaPath={imagePath}
             mediaUrl={mediaUrl}
@@ -447,6 +476,10 @@ export default function QuestionForm() {
       case 'association_hints':
         return (
           <AssociationHintsFields
+            hints={hints}
+            onHintsChange={setHints}
+            initialHintCount={initialHintCount}
+            onInitialHintCountChange={setInitialHintCount}
             answers={answers}
             errors={errors}
             onAnswersChange={setAnswers}
@@ -457,6 +490,7 @@ export default function QuestionForm() {
     answers,
     correctAnswerText,
     prerevealedPositions,
+    initialHintCount,
     errors,
     hints,
     imagePath,

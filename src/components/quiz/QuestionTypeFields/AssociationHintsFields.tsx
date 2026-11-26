@@ -1,7 +1,8 @@
+import { TextHintsFields, type TextHintsFieldsProps } from './TextHintsFields';
 import { AnswerOptionsEditor } from './AnswerOptionsEditor';
 import type { AnswerDraft, FieldErrors } from './types';
 
-interface AssociationHintsFieldsProps {
+interface AssociationHintsFieldsProps extends TextHintsFieldsProps {
   answers: AnswerDraft[];
   errors: FieldErrors;
   onAnswersChange: (answers: AnswerDraft[]) => void;
@@ -11,6 +12,10 @@ export function AssociationHintsFields({
   answers,
   errors,
   onAnswersChange,
+  hints,
+  initialHintCount,
+  onHintsChange,
+  onInitialHintCountChange,
 }: AssociationHintsFieldsProps) {
   return (
     <div className="space-y-7">
@@ -24,6 +29,13 @@ export function AssociationHintsFields({
           accent="amber"
         />
       </section>
+      <TextHintsFields
+        hints={hints}
+        errors={errors}
+        initialHintCount={initialHintCount}
+        onHintsChange={onHintsChange}
+        onInitialHintCountChange={onInitialHintCountChange}
+      />
     </div>
   );
 }

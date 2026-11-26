@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Copy, LoaderCircle, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 
-import type { Contestant, QuestionSummary } from '../../types';
+import type { Contestant, QuestionSummary, QuizSummary } from '../../types';
 
 interface QuestionDuplicateDialogProps {
   question: QuestionSummary;
@@ -24,6 +24,43 @@ export function QuestionDuplicateDialog({
   onConfirm,
 }: QuestionDuplicateDialogProps) {
   const selectRef = useRef<HTMLSelectElement>(null);
+  const [quizzes, setQuizzes] = useState<QuizSummary[]>([]);
+  const [targetQuizId, setTargetQuizId] = useState(question.quiz_id);
+  const [targets, setTargets] = useState(contestants);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void window.api.quiz
+      .getAll()
+      .then((items) => {
+        if (active) setQuizzes(items);
+      })
+      .catch(() => {
+        if (active) setError('טעינת החידונים נכשלה.');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const chooseQuiz = async (id: number) => {
+    setTargetQuizId(id);
+    setIsLoading(true);
+    setError(null);
+    onTargetChange(0);
+    try {
+      const items = await window.api.contestant.getByQuizId(id);
+      setTargets(items);
+      onTargetChange(items[0]?.id ?? 0);
+    } catch {
+      setTargets([]);
+      setError('טעינת המתמודדים נכשלה.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
     selectRef.current?.focus();
@@ -70,8 +107,31 @@ export function QuestionDuplicateDialog({
           id="duplicate-question-description"
           className="mt-2 line-clamp-2 leading-7 text-ink/60"
         >
-          לאיזה מתמודד להעתיק את „{question.question_text}”?
+          לאיזה חידון ומתמודד להעתיק את „{question.question_text}”?
         </p>
+        <label
+          htmlFor="duplicate-question-quiz"
+          className="mt-5 block text-sm font-bold text-ink/65"
+        >
+          חידון יעד
+        </label>
+        <select
+          id="duplicate-question-quiz"
+          value={targetQuizId}
+          onChange={(event) => void chooseQuiz(Number(event.target.value))}
+          disabled={isWorking || isLoading}
+          className="mt-2 w-full rounded-2xl border border-ink/10 bg-white px-4 py-3.5 font-bold text-ink"
+        >
+          {quizzes.length ? (
+            quizzes.map((quiz) => (
+              <option key={quiz.id} value={quiz.id}>
+                {quiz.name}
+              </option>
+            ))
+          ) : (
+            <option value={question.quiz_id}>החידון הנוכחי</option>
+          )}
+        </select>
         <label
           htmlFor="duplicate-question-contestant"
           className="mt-5 block text-sm font-bold text-ink/65"
@@ -83,10 +143,10 @@ export function QuestionDuplicateDialog({
           id="duplicate-question-contestant"
           value={targetContestantId}
           onChange={(event) => onTargetChange(Number(event.target.value))}
-          disabled={isWorking}
+          disabled={isWorking || isLoading}
           className="mt-2 w-full rounded-2xl border border-ink/10 bg-white px-4 py-3.5 font-bold text-ink outline-none focus:border-violet focus:ring-4 focus:ring-violet/10 disabled:opacity-60"
         >
-          {contestants.map((contestant) => (
+          {targets.map((contestant) => (
             <option key={contestant.id} value={contestant.id}>
               {contestant.name}
               {contestant.id === question.contestant_id
@@ -95,6 +155,16 @@ export function QuestionDuplicateDialog({
             </option>
           ))}
         </select>
+        {error ? (
+          <p role="alert" className="mt-2 text-sm text-red-700">
+            {error}
+          </p>
+        ) : null}
+        {!isLoading && targets.length === 0 ? (
+          <p className="mt-2 text-sm text-ink/60">
+            יש להוסיף מתמודד בחידון היעד לפני העתקת שאלה.
+          </p>
+        ) : null}
         <p className="mt-2 text-xs leading-5 text-ink/45">
           העותק יתווסף בסוף רשימת השאלות של המתמודד שנבחר.
         </p>
@@ -110,7 +180,7 @@ export function QuestionDuplicateDialog({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={isWorking || !targetContestantId}
+            disabled={isWorking || isLoading || !targetContestantId}
             className="inline-flex min-w-32 items-center justify-center gap-2 rounded-xl bg-violet px-5 py-3 font-bold text-white hover:brightness-95 disabled:opacity-60"
           >
             {isWorking ? (

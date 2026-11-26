@@ -145,6 +145,7 @@ export function AnswerFeedbackScreen({
     <CorrectAnswerScreen
       question={question}
       pointsAwarded={result.pointsAwarded}
+      isPartial={result.isPartial}
     />
   ) : (
     <WrongAnswerScreen question={question} wasTimeout={result.wasTimeout} />

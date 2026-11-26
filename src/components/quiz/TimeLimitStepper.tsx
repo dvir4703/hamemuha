@@ -46,7 +46,7 @@ export function TimeLimitStepper({
           type="button"
           onClick={() => onChange(normalize(value - TIME_LIMIT_STEP))}
           disabled={value <= min}
-          aria-label="הפחתת 10 שניות"
+          aria-label="הפחתת 5 שניות"
           className="grid w-14 place-items-center border-r border-ink/10 text-violet transition hover:bg-violet/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-violet/15 disabled:cursor-not-allowed disabled:text-ink/20"
         >
           <Minus size={20} strokeWidth={2.5} />
@@ -64,7 +64,7 @@ export function TimeLimitStepper({
           type="button"
           onClick={() => onChange(normalize(value + TIME_LIMIT_STEP))}
           disabled={value >= max}
-          aria-label="הוספת 10 שניות"
+          aria-label="הוספת 5 שניות"
           className="grid w-14 place-items-center border-l border-ink/10 text-teal transition hover:bg-teal/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-teal/15 disabled:cursor-not-allowed disabled:text-ink/20"
         >
           <Plus size={20} strokeWidth={2.5} />
@@ -72,8 +72,8 @@ export function TimeLimitStepper({
       </div>
       <span className="mt-1.5 block text-[11px] font-bold text-ink/35">
         {isTotal
-          ? 'קפיצות של 10 שניות, מ־30 שניות עד 20 דקות'
-          : 'קפיצות של 10 שניות, עד 5 דקות'}
+          ? 'קפיצות של 5 שניות, מ־5 שניות עד 20 דקות'
+          : 'קפיצות של 5 שניות, עד 5 דקות'}
       </span>
       {error ? (
         <p className="mt-1.5 text-xs font-bold text-red-700">{error}</p>

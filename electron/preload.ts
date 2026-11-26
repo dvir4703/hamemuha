@@ -3,6 +3,10 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { ElectronApi } from '../src/types';
 
 const api: ElectronApi = {
+  backup: {
+    export: () => ipcRenderer.invoke('backup:export'),
+    import: () => ipcRenderer.invoke('backup:import'),
+  },
   quiz: {
     getAll: () => ipcRenderer.invoke('quiz:getAll'),
     getById: (id) => ipcRenderer.invoke('quiz:getById', id),

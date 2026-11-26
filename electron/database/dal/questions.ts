@@ -68,6 +68,9 @@ function validateHints(hints: HintInput[], correctAnswerText?: string): void {
   const selectedPositions = new Set<number>();
 
   for (const hint of hints) {
+    if (hint.hintType !== 'text' && hint.hintType !== 'letter_reveal') {
+      throw new Error('סוג הרמז אינו תקין.');
+    }
     if (hint.hintType === 'text' && !hint.hintText?.trim()) {
       throw new Error('יש למלא טקסט בכל הרמזים הטקסטואליים.');
     }
@@ -107,6 +110,21 @@ function validateQuestionInput(data: QuestionMutationInput): void {
     throw new Error('זמן המענה חייב להיות מספר שלם הגדול מאפס.');
   }
 
+  if (['multiple_options', 'association_hints'].includes(data.questionType)) {
+    const initial = data.initialHintCount ?? Math.min(1, data.hints.length);
+    if (
+      !Number.isInteger(initial) ||
+      initial < 0 ||
+      initial > data.hints.length
+    ) {
+      throw new Error(
+        'מספר הרמזים ההתחלתיים חייב להיות בין אפס למספר הרמזים בשאלה.',
+      );
+    }
+    if (data.hints.some((hint) => hint.hintType !== 'text'))
+      throw new Error('יש להשתמש ברמזים טקסטואליים.');
+    validateHints(data.hints);
+  }
   switch (data.questionType) {
     case 'multiple_choice':
       validateAnswers(data.answers);
@@ -150,9 +168,6 @@ function validateQuestionInput(data: QuestionMutationInput): void {
       break;
     case 'multiple_options':
       requireNonEmpty(data.correctAnswerText ?? '', 'יש להזין תשובה נכונה.');
-      if (data.hints.length === 0) {
-        throw new Error('יש להוסיף לפחות רמז אחד.');
-      }
       if (data.hints.some((hint) => hint.hintType !== 'text')) {
         throw new Error('בסוג שאלה זה ניתן להוסיף רמזים טקסטואליים בלבד.');
       }
@@ -161,6 +176,8 @@ function validateQuestionInput(data: QuestionMutationInput): void {
     case 'association_hints':
       validateAnswers(data.answers);
       break;
+    default:
+      throw new Error('סוג השאלה אינו תקין.');
   }
 }
 
@@ -217,8 +234,8 @@ function insertQuestion(
         INSERT INTO questions (
           quiz_id, contestant_id, question_type, question_text, image_path,
           explanation, correct_answer_text, points, time_limit, display_order,
-          shuffle_answers, prerevealed_positions
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          shuffle_answers, prerevealed_positions, initial_hint_count
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
     )
     .run(
@@ -236,6 +253,9 @@ function insertQuestion(
       data.questionType === 'complete_sentence'
         ? serializeRevealPositions(data.prerevealedPositions ?? [])
         : '[]',
+      ['multiple_options', 'association_hints'].includes(data.questionType)
+        ? (data.initialHintCount ?? Math.min(1, data.hints.length))
+        : 1,
     );
   const questionId = Number(result.lastInsertRowid);
   const usesAnswers = [
@@ -245,7 +265,7 @@ function insertQuestion(
   ].includes(data.questionType);
   const usesHints =
     data.questionType === 'complete_sentence' ||
-    data.questionType === 'multiple_options';
+    ['multiple_options', 'association_hints'].includes(data.questionType);
   replaceAnswers(database, questionId, usesAnswers ? data.answers : []);
   replaceHints(database, questionId, usesHints ? data.hints : []);
   return questionId;
@@ -347,7 +367,6 @@ export function updateQuestion(
     if (!existing) return false;
 
     verifyContestantBelongsToQuiz(database, data.quizId, data.contestantId);
-    const questionTypeChanged = existing.question_type !== data.questionType;
     const displayOrder =
       existing.contestant_id === data.contestantId
         ? existing.display_order
@@ -359,7 +378,7 @@ export function updateQuestion(
           UPDATE questions SET
             quiz_id = ?, contestant_id = ?, question_type = ?, question_text = ?,
             image_path = ?, explanation = ?, correct_answer_text = ?, points = ?,
-            time_limit = ?, display_order = ?, shuffle_answers = ?, prerevealed_positions = ?
+            time_limit = ?, display_order = ?, shuffle_answers = ?, prerevealed_positions = ?, initial_hint_count = ?
           WHERE id = ?
         `,
       )
@@ -378,6 +397,9 @@ export function updateQuestion(
         data.questionType === 'complete_sentence'
           ? serializeRevealPositions(data.prerevealedPositions ?? [])
           : '[]',
+        ['multiple_options', 'association_hints'].includes(data.questionType)
+          ? (data.initialHintCount ?? Math.min(1, data.hints.length))
+          : 1,
         id,
       );
     const usesAnswers = [
@@ -387,11 +409,9 @@ export function updateQuestion(
     ].includes(data.questionType);
     const usesHints =
       data.questionType === 'complete_sentence' ||
-      data.questionType === 'multiple_options';
+      ['multiple_options', 'association_hints'].includes(data.questionType);
     replaceAnswers(database, id, usesAnswers ? data.answers : []);
-    if (questionTypeChanged || data.questionType !== 'association_hints') {
-      replaceHints(database, id, usesHints ? data.hints : []);
-    }
+    replaceHints(database, id, usesHints ? data.hints : []);
     touchQuiz(database, existing.quiz_id);
     if (existing.quiz_id !== data.quizId) touchQuiz(database, data.quizId);
     return true;
@@ -459,13 +479,12 @@ export function duplicateQuestion(
       hints: getHintsByQuestionId(database, id),
     };
     const destinationContestantId = targetContestantId ?? source.contestant_id;
-    verifyContestantBelongsToQuiz(
-      database,
-      source.quiz_id,
-      destinationContestantId,
-    );
+    const destination = database
+      .prepare('SELECT quiz_id FROM contestants WHERE id = ?')
+      .get(destinationContestantId) as { quiz_id: number } | undefined;
+    if (!destination) throw new Error('מתמודד היעד לא נמצא.');
     const data: QuestionMutationInput = {
-      quizId: source.quiz_id,
+      quizId: destination.quiz_id,
       contestantId: destinationContestantId,
       questionType: source.question_type,
       questionText: source.question_text,
@@ -473,6 +492,7 @@ export function duplicateQuestion(
       explanation: source.explanation,
       correctAnswerText: source.correct_answer_text,
       prerevealedPositions: parseRevealPositions(source.prerevealed_positions),
+      initialHintCount: source.initial_hint_count,
       points: source.points,
       timeLimit: source.time_limit,
       shuffleAnswers: source.shuffle_answers,
@@ -491,12 +511,12 @@ export function duplicateQuestion(
     };
     const duplicatedId = insertQuestion(
       database,
-      data,
+      applyQuizTiming(data),
       nextDisplayOrder(database, destinationContestantId),
     );
     if (source.question_type === 'association_hints')
       replaceHints(database, duplicatedId, data.hints);
-    touchQuiz(database, source.quiz_id);
+    touchQuiz(database, destination.quiz_id);
     return duplicatedId;
   })();
   const duplicated = getQuestionById(newId);

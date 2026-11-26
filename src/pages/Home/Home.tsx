@@ -6,6 +6,9 @@ import {
   Search,
   Sparkles,
   X,
+  Download,
+  Upload,
+  LoaderCircle,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 
@@ -65,16 +68,51 @@ export default function Home() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [quizToDelete, setQuizToDelete] = useState<QuizSummary | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(() =>
+    sessionStorage.getItem('backup-restored'),
+  );
+  useEffect(() => {
+    sessionStorage.removeItem('backup-restored');
+  }, []);
+  const [sortOrder, setSortOrder] = useState('recent');
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [backupError, setBackupError] = useState<string | null>(null);
+
+  const handleBackup = async (mode: 'export' | 'import') => {
+    if (backupBusy) return;
+    setBackupBusy(true);
+    setBackupError(null);
+    try {
+      if (mode === 'export') {
+        const path = await window.api.backup.export();
+        if (path) setToastMessage(`הגיבוי נשמר בהצלחה: ${path}`);
+      } else if (await window.api.backup.import()) {
+        sessionStorage.setItem(
+          'backup-restored',
+          'הגיבוי שוחזר בהצלחה. כל הנתונים נטענו מחדש.',
+        );
+        window.location.reload();
+      }
+    } catch (failure) {
+      setBackupError(
+        failure instanceof Error
+          ? failure.message.replace(/^.*Error: /, '')
+          : 'פעולת הגיבוי נכשלה.',
+      );
+    } finally {
+      setBackupBusy(false);
+    }
+  };
 
   useEffect(() => {
+    if (backupBusy) return;
     const debounce = window.setTimeout(
       () => void refresh(searchTerm),
       searchTerm ? 280 : 0,
     );
 
     return () => window.clearTimeout(debounce);
-  }, [refresh, searchTerm]);
+  }, [refresh, searchTerm, backupBusy]);
 
   const closeToast = useCallback(() => setToastMessage(null), []);
 
@@ -114,6 +152,14 @@ export default function Home() {
 
   const hasSearch = Boolean(searchTerm.trim());
   const showEmptyState = !isLoading && quizzes.length === 0 && !error;
+  const sortedQuizzes =
+    sortOrder === 'recent'
+      ? quizzes
+      : [...quizzes].sort(
+          (a, b) =>
+            (sortOrder === 'az' ? 1 : -1) *
+            a.name.localeCompare(b.name, 'he', { numeric: true }),
+        );
 
   return (
     <div className="app-shell min-h-screen bg-canvas text-ink">
@@ -200,6 +246,48 @@ export default function Home() {
             </button>
           </div>
 
+          <div className="mb-5 flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-sm font-bold text-ink/65">
+              מיון חידונים
+              <select
+                value={sortOrder}
+                onChange={(event) => setSortOrder(event.target.value)}
+                className="rounded-xl border border-ink/10 bg-white px-3 py-2.5"
+              >
+                <option value="recent">עודכנו לאחרונה</option>
+                <option value="az">שם: א–ת</option>
+                <option value="za">שם: ת–א</option>
+              </select>
+            </label>
+            <div className="flex flex-wrap gap-2 sm:mr-auto">
+              <button
+                type="button"
+                disabled={backupBusy}
+                onClick={() => void handleBackup('export')}
+                className="inline-flex items-center gap-2 rounded-xl border border-ink/10 bg-white px-4 py-2.5 text-sm font-bold text-ink/70 hover:border-teal hover:text-teal disabled:opacity-50"
+              >
+                <Download size={17} />
+                ייצוא גיבוי
+              </button>
+              <button
+                type="button"
+                disabled={backupBusy}
+                onClick={() => void handleBackup('import')}
+                className="inline-flex items-center gap-2 rounded-xl border border-ink/10 bg-white px-4 py-2.5 text-sm font-bold text-ink/70 hover:border-violet hover:text-violet disabled:opacity-50"
+              >
+                <Upload size={17} />
+                ייבוא גיבוי
+              </button>
+            </div>
+          </div>
+          {backupError ? (
+            <p
+              role="alert"
+              className="mb-5 rounded-xl bg-red-50 p-4 text-red-900"
+            >
+              {backupError}
+            </p>
+          ) : null}
           <div className="relative mb-7 max-w-xl">
             <Search
               className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-ink/40"
@@ -299,7 +387,7 @@ export default function Home() {
               className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3"
             >
               <AnimatePresence>
-                {quizzes.map((quiz) => (
+                {sortedQuizzes.map((quiz) => (
                   <QuizCard
                     key={quiz.id}
                     quiz={quiz}
@@ -312,6 +400,29 @@ export default function Home() {
           ) : null}
         </section>
       </main>
+
+      {backupBusy ? (
+        <div
+          className="fixed inset-0 z-[100] grid place-items-center bg-ink/50 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="פעולת גיבוי ושחזור"
+          onKeyDown={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+          tabIndex={-1}
+          ref={(element) => element?.focus()}
+        >
+          <p
+            role="status"
+            className="flex items-center gap-3 rounded-2xl bg-white p-6 font-bold"
+          >
+            <LoaderCircle className="animate-spin" />
+            פעולת גיבוי ושחזור מתבצעת…
+          </p>
+        </div>
+      ) : null}
 
       {isCreateOpen ? (
         <CreateQuizModal

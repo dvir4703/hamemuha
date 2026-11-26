@@ -318,7 +318,7 @@ try {
   await expect(page.getByRole('combobox').first()).toHaveValue(
     'association_hints',
   );
-  await expect(page.getByText('הוספת רמז', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('הוספת רמז', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'שמירת שאלה' }).click();
   await page.waitForURL('**#/quizzes/1/edit');
   assert.equal(
@@ -561,9 +561,14 @@ try {
   await page.keyboard.press('1');
   await expect(page.locator('.live-letter-board')).toBeVisible();
   await page.keyboard.press('F2');
-  await expect(page.getByText('אב גד', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('group', { name: 'התשובה הנכונה: אב גד', exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('[data-revealed="true"]')).toHaveCount(4);
   await page.waitForTimeout(6200);
-  await expect(page.getByText('אב גד', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('group', { name: 'התשובה הנכונה: אב גד', exact: true }),
+  ).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.locator('.live-question--open-answer')).toBeVisible();
   await page.keyboard.press('Enter');
@@ -607,8 +612,11 @@ try {
   await page.keyboard.press('F2');
   await expect(page.locator('.live-answer-tile')).toHaveCount(6);
   await expect(page.getByText('10 נקודות', { exact: true })).toBeVisible();
-  assert.equal(await page.getByText('רמז מדורג ישן').count(), 0);
+  await expect(page.getByText('רמז מדורג ישן', { exact: true })).toBeVisible();
   await screenshot('type-6-association.png');
+  await expect(page.locator('.live-answer-bank__instruction')).toBeInViewport({
+    ratio: 1,
+  });
   for (const name of ['אפשרות 1', 'אפשרות 2'])
     await page.getByRole('button', { name: new RegExp(name) }).click();
   await page.keyboard.press('Enter');

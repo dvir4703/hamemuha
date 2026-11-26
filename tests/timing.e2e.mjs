@@ -83,21 +83,21 @@ try {
   await expect(
     page.getByRole('status').filter({ hasText: '120' }),
   ).toBeVisible();
-  for (let i = 0; i < 9; i++)
-    await page.getByRole('button', { name: 'הפחתת 10 שניות' }).click();
+  for (let i = 0; i < 23; i++)
+    await page.getByRole('button', { name: 'הפחתת 5 שניות' }).click();
   await expect(
-    page.getByRole('button', { name: 'הפחתת 10 שניות' }),
+    page.getByRole('button', { name: 'הפחתת 5 שניות' }),
   ).toBeDisabled();
   await page.getByRole('button', { name: 'הוספה', exact: true }).click();
   await expect(
-    page.getByText('זמן כולל:', { exact: false }).filter({ hasText: '0:30' }),
+    page.getByText('זמן כולל:', { exact: false }).filter({ hasText: '0:05' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'שם וזמן כולל' }).click();
-  await page.getByRole('button', { name: 'הוספת 10 שניות' }).click();
+  await page.getByRole('button', { name: 'הוספת 5 שניות' }).click();
   await page.getByRole('button', { name: 'שמירה', exact: true }).click();
   await page.reload();
   await expect(
-    page.getByText('זמן כולל:', { exact: false }).filter({ hasText: '0:40' }),
+    page.getByText('זמן כולל:', { exact: false }).filter({ hasText: '0:10' }),
   ).toBeVisible();
   await screenshot('contestants.png');
   const data = await page.evaluate(
@@ -169,7 +169,7 @@ try {
   await go(`/quizzes/${perQuestion.id}/questions/${data.pTimed.id}/edit`);
   await expect(page.getByText('זמן מענה', { exact: true })).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'הוספת 10 שניות' }),
+    page.getByRole('button', { name: 'הוספת 5 שניות' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'שמירת שאלה' }).click();
   await expect(
@@ -185,7 +185,7 @@ try {
   const integrity = await page.evaluate(
     async ({ quiz, a }) => {
       const invalid = [];
-      for (const value of [20, 35, 1210, null]) {
+      for (const value of [0, 7, 1210, null]) {
         try {
           await window.api.contestant.update(a.id, {
             name: a.name,
@@ -226,7 +226,7 @@ try {
   );
   assert.throws(() =>
     db
-      .prepare('UPDATE contestants SET total_time_limit = 35 WHERE id = ?')
+      .prepare('UPDATE contestants SET total_time_limit = 7 WHERE id = ?')
       .run(data.a.id),
   );
   assert.throws(() =>

@@ -116,7 +116,7 @@ export function registerImageProtocol(): void {
 
       if (range) {
         const match = /^bytes=(\d*)-(\d*)$/.exec(range);
-        if (!match) {
+        if (!match || (!match[1] && (!match[2] || Number(match[2]) === 0))) {
           headers.set('Content-Range', `bytes */${size}`);
           return new Response(null, { status: 416, headers });
         }
@@ -130,7 +130,12 @@ export function registerImageProtocol(): void {
           : match[2]
             ? Number(match[2])
             : size - 1;
-        if (start >= size || start > end) {
+        if (
+          !Number.isSafeInteger(start) ||
+          !Number.isSafeInteger(end) ||
+          start >= size ||
+          start > end
+        ) {
           headers.set('Content-Range', `bytes */${size}`);
           return new Response(null, { status: 416, headers });
         }

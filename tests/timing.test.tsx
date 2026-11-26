@@ -486,25 +486,25 @@ it('creation defaults to per-question and submits the selected timing mode', asy
   });
 });
 
-it('total-time stepper uses only multiples of ten between 30 and 1200', () => {
+it('total-time stepper uses multiples of five between 5 and 1200', () => {
   function Stepper() {
-    const [value, setValue] = useState(30);
+    const [value, setValue] = useState(5);
     return (
       <TimeLimitStepper scope="contestant" value={value} onChange={setValue} />
     );
   }
   render(<Stepper />);
-  const minus = screen.getByRole('button', { name: 'הפחתת 10 שניות' });
-  const plus = screen.getByRole('button', { name: 'הוספת 10 שניות' });
+  const minus = screen.getByRole('button', { name: 'הפחתת 5 שניות' });
+  const plus = screen.getByRole('button', { name: 'הוספת 5 שניות' });
   expect(minus.hasAttribute('disabled')).toBe(true);
   fireEvent.click(plus);
-  expect(screen.getByRole('status').textContent).toBe('40שניות');
-  for (let i = 0; i < 116; i++) fireEvent.click(plus);
+  expect(screen.getByRole('status').textContent).toBe('10שניות');
+  for (let i = 0; i < 238; i++) fireEvent.click(plus);
   expect(plus.hasAttribute('disabled')).toBe(true);
   expect(screen.getByRole('status').textContent).toBe('1200שניות');
-  expect(normalizeContestantTimeLimit(37)).toBe(30);
+  expect(normalizeContestantTimeLimit(37)).toBe(35);
   expect(normalizeContestantTimeLimit(1201)).toBe(1200);
-  expect(isValidContestantTimeLimit(35)).toBe(false);
-  expect(isValidContestantTimeLimit(20)).toBe(false);
+  expect(isValidContestantTimeLimit(35)).toBe(true);
+  expect(isValidContestantTimeLimit(20)).toBe(true);
   expect(isValidContestantTimeLimit(1210)).toBe(false);
 });

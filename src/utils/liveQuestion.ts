@@ -9,8 +9,18 @@ export function getOrderedHints(question: QuestionWithRelations): Hint[] {
 export function getRevealableHints(question: QuestionWithRelations): Hint[] {
   const hints = getOrderedHints(question);
   if (question.question_type === 'complete_sentence') return hints;
-  if (question.question_type === 'multiple_options') return hints.slice(1);
+  if (
+    ['multiple_options', 'association_hints'].includes(question.question_type)
+  )
+    return hints.slice(getInitialHintCount(question));
   return [];
+}
+
+export function getInitialHintCount(question: QuestionWithRelations): number {
+  return Math.min(
+    question.hints.length,
+    Math.max(0, question.initial_hint_count ?? 1),
+  );
 }
 
 export function isSelectionQuestion(type: QuestionType): boolean {

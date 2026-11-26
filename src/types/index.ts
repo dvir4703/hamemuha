@@ -36,6 +36,7 @@ export interface Question {
   explanation: string | null;
   correct_answer_text: string | null;
   prerevealed_positions: string;
+  initial_hint_count?: number;
   points: number;
   time_limit: number | null;
   display_order: number;
@@ -160,6 +161,7 @@ export interface QuestionMutationInput {
   explanation?: string | null;
   correctAnswerText?: string | null;
   prerevealedPositions?: number[];
+  initialHintCount?: number;
   points: number;
   timeLimit?: number | null;
   displayOrder?: number;
@@ -169,6 +171,10 @@ export interface QuestionMutationInput {
 }
 
 export interface ElectronApi {
+  backup: {
+    export: () => Promise<string | null>;
+    import: () => Promise<boolean>;
+  };
   quiz: {
     getAll: () => Promise<QuizSummary[]>;
     getById: (id: number) => Promise<Quiz | null>;

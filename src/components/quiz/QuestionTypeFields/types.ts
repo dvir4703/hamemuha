@@ -3,6 +3,7 @@ import type { HintType } from '../../../types';
 export interface AnswerDraft {
   key: string;
   answerText: string;
+  imagePath?: string | null;
   isCorrect: boolean;
 }
 

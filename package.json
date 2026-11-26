@@ -16,7 +16,9 @@
     "format:check": "prettier --check .",
     "test": "vitest run --config vitest.config.ts",
     "test:electron": "pnpm build && node tests/electron.e2e.mjs",
-    "test:timing": "pnpm build && node tests/timing.e2e.mjs"
+    "test:timing": "pnpm build && node tests/timing.e2e.mjs",
+    "test:backup": "pnpm build && node tests/backup.e2e.mjs",
+    "test:final-qa": "pnpm build && node tests/final-qa.e2e.mjs"
   },
   "engines": {
     "node": ">=20.19.0",
@@ -29,6 +31,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@fontsource-variable/assistant": "^5.2.9",
     "@fontsource-variable/rubik": "^5.2.8",
+    "archiver": "^7.0.1",
     "better-sqlite3": "^12.11.1",
     "canvas-confetti": "^1.9.4",
     "framer-motion": "^12.42.2",
@@ -37,18 +40,21 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.30.4",
+    "yauzl": "^3.4.0",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.63.0",
     "@testing-library/react": "^16.3.3",
+    "@types/archiver": "^7.0.0",
     "@types/better-sqlite3": "^7.6.13",
     "@types/canvas-confetti": "^1.9.0",
     "@types/howler": "^2.2.13",
     "@types/node": "^24.13.3",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
+    "@types/yauzl": "^3.4.0",
     "@typescript-eslint/eslint-plugin": "^8.63.0",
     "@typescript-eslint/parser": "^8.63.0",
     "@vitejs/plugin-react": "^6.0.3",

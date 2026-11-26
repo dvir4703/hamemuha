@@ -9,6 +9,11 @@ const TIMER_COUNTDOWN_LOOP_MS = 10_000;
 
 export type QuestionLoopSound = 'background' | 'countdown';
 
+let activeQuestionLoop: Howl | null = null;
+let activeQuestionLoopId: number | null = null;
+let questionLoopPausedForMedia = false;
+let mediaPlaybackActive = false;
+
 const hintSound = new Howl({
   src: [hintSoundUrl],
   volume: 0.62,
@@ -49,15 +54,42 @@ export function playHintSound(): void {
 }
 
 export function stopQuestionLoopSound(): void {
+  activeQuestionLoop = null;
+  activeQuestionLoopId = null;
+  questionLoopPausedForMedia = false;
   backgroundMusic.stop();
   timerCountdown.stop();
 }
 
 export function playQuestionLoopSound(sound: QuestionLoopSound): void {
   stopQuestionLoopSound();
-  if (sound === 'countdown') {
-    timerCountdown.play('countdownLoop');
+  activeQuestionLoop = sound === 'countdown' ? timerCountdown : backgroundMusic;
+  activeQuestionLoopId = activeQuestionLoop.play(
+    sound === 'countdown' ? 'countdownLoop' : 'questionLoop',
+  );
+  if (mediaPlaybackActive) pauseQuestionLoopSoundForMedia();
+}
+
+export function pauseQuestionLoopSoundForMedia(): void {
+  mediaPlaybackActive = true;
+  if (
+    !activeQuestionLoop ||
+    activeQuestionLoopId === null ||
+    questionLoopPausedForMedia
+  )
     return;
-  }
-  backgroundMusic.play('questionLoop');
+  activeQuestionLoop.pause(activeQuestionLoopId);
+  questionLoopPausedForMedia = true;
+}
+
+export function resumeQuestionLoopSoundAfterMedia(): void {
+  mediaPlaybackActive = false;
+  if (
+    !activeQuestionLoop ||
+    activeQuestionLoopId === null ||
+    !questionLoopPausedForMedia
+  )
+    return;
+  questionLoopPausedForMedia = false;
+  activeQuestionLoop.play(activeQuestionLoopId);
 }

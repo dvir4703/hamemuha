@@ -1,7 +1,7 @@
-export const TIME_LIMIT_MIN = 10;
+export const TIME_LIMIT_MIN = 5;
 export const TIME_LIMIT_MAX = 300;
-export const TIME_LIMIT_STEP = 10;
-export const CONTESTANT_TIME_MIN = 30;
+export const TIME_LIMIT_STEP = 5;
+export const CONTESTANT_TIME_MIN = 5;
 export const CONTESTANT_TIME_MAX = 1200;
 export const CONTESTANT_TIME_DEFAULT = 120;
 

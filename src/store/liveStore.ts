@@ -47,6 +47,7 @@ export interface LastAnswerResult {
   isCorrect: boolean;
   pointsAwarded: number;
   wasTimeout: boolean;
+  isPartial?: boolean;
 }
 
 export interface AnsweredQuestionLogEntry {
@@ -87,6 +88,7 @@ export interface LiveStoreState extends ContestantClockState {
   startGame: () => void;
   jumpToContestant: (displayOrder: number) => boolean;
   nextQuestion: () => void;
+  nextContestant: () => void;
   previousQuestion: () => void;
   revealNextHint: () => number;
   toggleSelectedAnswer: (answerId: number) => void;
@@ -95,6 +97,7 @@ export interface LiveStoreState extends ContestantClockState {
     isCorrect: boolean,
     pointsAwarded: number,
     wasTimeout?: boolean,
+    isPartial?: boolean,
   ) => void;
   togglePause: () => void;
   endGame: () => Promise<GameResultWithContestants | null>;
@@ -571,6 +574,34 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
       return true;
     },
 
+    nextContestant: () => {
+      const state = readTimedState();
+      const contestantId = state.currentContestantId;
+      if (
+        state.gamePhase !== 'playing' ||
+        contestantId === null ||
+        getCurrentQuestion(state)
+      )
+        return;
+      const currentPosition = state.contestants.findIndex(
+        (item) => item.id === contestantId,
+      );
+      const ordered = [
+        ...state.contestants.slice(currentPosition + 1),
+        ...state.contestants.slice(0, currentPosition),
+      ];
+      const next = ordered.find((item) =>
+        getQuestionAtVisitIndex(
+          state.questionsByContestant,
+          state.returnQueueByContestant,
+          item.id,
+          state.currentQuestionIndexByContestant.get(item.id) ?? 0,
+        ),
+      );
+      if (next) state.jumpToContestant(next.display_order);
+      else void state.endGame().catch(() => undefined);
+    },
+
     nextQuestion: () => {
       const state = readTimedState();
       if (
@@ -708,7 +739,8 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
         !question ||
         (question.question_type !== 'complete_sentence' &&
           question.question_type !== 'multiple_choice' &&
-          question.question_type !== 'multiple_options')
+          question.question_type !== 'multiple_options' &&
+          question.question_type !== 'association_hints')
       ) {
         return state.potentialPointsForCurrentQuestion;
       }
@@ -800,18 +832,30 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
       const correctIds = question.answers
         .filter((answer) => answer.is_correct)
         .map((answer) => answer.id);
-      const isCorrect =
-        correctIds.length > 0 &&
-        state.selectedAnswerIds.length === correctIds.length &&
-        correctIds.every((id) => state.selectedAnswerIds.includes(id));
+      const selectedCorrect = state.selectedAnswerIds.filter((id) =>
+        correctIds.includes(id),
+      ).length;
+      const isCorrect = correctIds.length > 0 && selectedCorrect > 0;
+      const isPartial = isCorrect && selectedCorrect < correctIds.length;
       state.submitAnswer(
         isCorrect,
-        isCorrect ? state.potentialPointsForCurrentQuestion : 0,
+        isCorrect
+          ? Math.floor(
+              (state.potentialPointsForCurrentQuestion * selectedCorrect) /
+                correctIds.length,
+            )
+          : 0,
         wasTimeout,
+        isPartial,
       );
     },
 
-    submitAnswer: (isCorrect, pointsAwarded, wasTimeout = false) => {
+    submitAnswer: (
+      isCorrect,
+      pointsAwarded,
+      wasTimeout = false,
+      isPartial = false,
+    ) => {
       const state = readTimedState();
       const question = getCurrentQuestion(state);
       if (
@@ -900,6 +944,7 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
           isCorrect,
           pointsAwarded: awardedPoints,
           wasTimeout: wasTimeout || Boolean(expiry),
+          isPartial,
         },
         previousGamePhase: null,
       });

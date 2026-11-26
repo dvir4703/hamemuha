@@ -5,10 +5,12 @@ import { animate, motion, useReducedMotion } from 'framer-motion';
 import { LetterAnswerBoard } from '../QuestionTypes/LetterAnswerBoard';
 
 import type { QuestionWithRelations } from '../../../types';
+import { hasHebrewMarks } from '../../../utils/hebrewText';
 
 interface CorrectAnswerScreenProps {
   question: QuestionWithRelations;
   pointsAwarded: number;
+  isPartial?: boolean;
 }
 
 function AnimatedPoints({ points }: { points: number }) {
@@ -45,6 +47,7 @@ function AnimatedPoints({ points }: { points: number }) {
 export function CorrectAnswerScreen({
   question,
   pointsAwarded,
+  isPartial = false,
 }: CorrectAnswerScreenProps) {
   const shouldReduceMotion = useReducedMotion();
 
@@ -102,7 +105,7 @@ export function CorrectAnswerScreen({
         }}
         className="live-feedback__headline"
       >
-        <h3>תשובה נכונה!</h3>
+        <h3>{isPartial ? 'תשובה נכונה חלקית!' : 'תשובה נכונה!'}</h3>
       </motion.div>
 
       <motion.div
@@ -131,6 +134,20 @@ export function CorrectAnswerScreen({
         />
       ) : null}
 
+      {question.question_type === 'open_answer' ? (
+        <article className="live-feedback__answer-reveal">
+          <header>
+            <h4>התשובה הנכונה</h4>
+          </header>
+          <p
+            className="live-feedback__correct-text"
+            data-niqqud={hasHebrewMarks(question.correct_answer_text)}
+          >
+            {question.correct_answer_text}
+          </p>
+        </article>
+      ) : null}
+
       {question.explanation ? (
         <motion.article
           initial={
@@ -149,7 +166,9 @@ export function CorrectAnswerScreen({
           </div>
           <div>
             <span>למה זה נכון?</span>
-            <p>{question.explanation}</p>
+            <p data-niqqud={hasHebrewMarks(question.explanation)}>
+              {question.explanation}
+            </p>
           </div>
         </motion.article>
       ) : null}

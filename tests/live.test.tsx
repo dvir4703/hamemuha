@@ -153,13 +153,28 @@ describe('live controls and screens', () => {
       expect(
         document.querySelector('[data-answer-feedback="wrong"]'),
       ).toBeTruthy();
-      expect(
-        screen.getByText(
-          isSelectionQuestion(type)
-            ? q.answers[0].answer_text
-            : q.correct_answer_text!,
-        ),
-      ).toBeTruthy();
+      if (type === 'complete_sentence') {
+        const board = screen.getByRole('group', {
+          name: `התשובה הנכונה: ${q.correct_answer_text}`,
+        });
+        expect(
+          Array.from(
+            board.querySelectorAll('.live-letter-board__word'),
+            (word) => word.textContent,
+          ).join(' '),
+        ).toBe(q.correct_answer_text);
+        expect(board.querySelectorAll('[data-revealed="true"]')).toHaveLength(
+          4,
+        );
+      } else {
+        expect(
+          screen.getByText(
+            isSelectionQuestion(type)
+              ? q.answers[0].answer_text
+              : q.correct_answer_text!,
+          ),
+        ).toBeTruthy();
+      }
       act(() => {
         vi.advanceTimersByTime(15000);
       });

@@ -1,7 +1,9 @@
 import { Target } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { LetterAnswerBoard } from '../QuestionTypes/LetterAnswerBoard';
 
 import type { QuestionWithRelations } from '../../../types';
+import { hasHebrewMarks } from '../../../utils/hebrewText';
 
 interface WrongAnswerScreenProps {
   question: QuestionWithRelations;
@@ -113,11 +115,18 @@ export function WrongAnswerScreen({
                 className="live-feedback__answer-option"
                 data-correct={answer.is_correct}
               >
-                <span>{answer.answer_text}</span>
+                <span data-niqqud={hasHebrewMarks(answer.answer_text)}>
+                  {answer.answer_text}
+                </span>
                 {answer.is_correct ? <strong>נכון</strong> : null}
               </motion.div>
             ))}
           </div>
+        ) : question.question_type === 'complete_sentence' ? (
+          <LetterAnswerBoard
+            answer={question.correct_answer_text ?? ''}
+            revealAll
+          />
         ) : (
           <motion.p
             initial={
@@ -131,6 +140,7 @@ export function WrongAnswerScreen({
               damping: 18,
             }}
             className="live-feedback__correct-text"
+            data-niqqud={hasHebrewMarks(question.correct_answer_text)}
           >
             {question.correct_answer_text || 'לא הוגדרה תשובה להצגה'}
           </motion.p>
@@ -148,7 +158,9 @@ export function WrongAnswerScreen({
           className="live-feedback__wrong-explanation"
         >
           <span>הסבר</span>
-          <p>{question.explanation}</p>
+          <p data-niqqud={hasHebrewMarks(question.explanation)}>
+            {question.explanation}
+          </p>
         </motion.article>
       ) : null}
     </section>

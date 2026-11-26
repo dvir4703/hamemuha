@@ -226,8 +226,8 @@ export function duplicateQuiz(id: number): Quiz {
           time_limit,
           display_order,
           shuffle_answers,
-          prerevealed_positions
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          prerevealed_positions, initial_hint_count
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
     );
     const insertAnswer = database.prepare(
@@ -273,6 +273,7 @@ export function duplicateQuiz(id: number): Quiz {
         question.display_order,
         question.shuffle_answers,
         question.prerevealed_positions,
+        question.initial_hint_count ?? 1,
       );
       const newQuestionId = Number(questionResult.lastInsertRowid);
 
