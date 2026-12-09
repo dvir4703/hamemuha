@@ -244,6 +244,8 @@ try {
   await page.keyboard.press('Enter');
   await expect(page.locator('.live-intro-video__media')).toBeVisible();
   await page.keyboard.press('Enter');
+  await expect(page.getByLabel('פתיחת מתמודד')).toBeVisible();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('timer')).toBeVisible();
   await page.keyboard.press('?');
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -301,6 +303,8 @@ try {
     await page.keyboard.press('Enter');
     await expect(page.locator('.live-intro-video__media')).toBeVisible();
     await page.keyboard.press('Enter');
+    await expect(page.getByLabel('פתיחת מתמודד')).toBeVisible();
+    await page.keyboard.press('Enter');
     await expect(page.getByRole('timer')).toBeVisible();
   };
   const remaining = async () => {
@@ -341,6 +345,8 @@ try {
   await page.keyboard.press('Enter');
   assert(Math.abs((await remaining()) - help) <= 1);
   await page.keyboard.press('2');
+  await expect(page.getByLabel('פתיחת מתמודד')).toBeVisible();
+  await page.keyboard.press('Enter');
   await advance(3100);
   await page.keyboard.press('1');
   assert(Math.abs((await remaining()) - help) <= 1);
@@ -375,7 +381,7 @@ try {
   await page.keyboard.press('F2');
   await expect.poll(activeLoops).toEqual([]);
   await page.keyboard.press('Enter');
-  await expect(page.locator('.live-scoreboard')).toBeVisible();
+  await expect(page.getByLabel('סיום החידון')).toBeVisible();
   await expect
     .poll(
       () =>
@@ -434,7 +440,7 @@ try {
   await page.keyboard.press('F1');
   await expect.poll(activeLoops).toEqual([]);
   await page.keyboard.press('Enter');
-  await expect(page.locator('.live-scoreboard')).toBeVisible();
+  await expect(page.getByLabel('סיום החידון')).toBeVisible();
   await expect
     .poll(
       () =>

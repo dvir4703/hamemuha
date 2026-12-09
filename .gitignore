@@ -39,3 +39,8 @@ coverage/
 
 # Local UI test artifacts
 test-results/
+
+# Local tool leftovers (never commit)
+.pnpm-store/
+.tmp-doc/
+library-read-*/

@@ -1700,6 +1700,26 @@
   text-align: center;
 }
 
+.live-feedback__partial-answer {
+  display: flex;
+  width: min(64rem, 94%);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem 1rem;
+  direction: rtl;
+}
+
+.live-feedback__partial-answer span {
+  padding: 0.5rem 1.1rem;
+  border: 1px solid rgba(255, 224, 138, 0.32);
+  border-radius: 0.85rem;
+  background: rgba(27, 28, 77, 0.42);
+  color: #ffe08a;
+  font-size: clamp(1.25rem, 2.2vw, 2.1rem);
+  font-weight: 750;
+  line-height: 1.4;
+}
+
 .live-feedback__points {
   width: min(16rem, 72vw);
   grid-area: unset;
@@ -1747,7 +1767,7 @@
 }
 
 .live-feedback__answer-reveal {
-  width: min(68rem, 94%);
+  width: min(88rem, 96%);
   text-align: center;
 }
 

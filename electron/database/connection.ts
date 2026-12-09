@@ -8,6 +8,7 @@ import prerevealedMigration from './migrations/002_prerevealed_positions.sql?raw
 import timingMigration from './migrations/003_timing_modes.sql?raw';
 import multipleOptionsOralHintsMigration from './migrations/004_multiple_options_oral_hints.sql?raw';
 import fiveSecondTimingMigration from './migrations/005_five_second_timing.sql?raw';
+import questionInterludesMigration from './migrations/007_question_interludes.sql?raw';
 import initialHintsMigration from './migrations/006_initial_hints.sql?raw';
 
 type ExistingTable = {
@@ -87,6 +88,13 @@ class DatabaseConnection {
         !questionColumns.some((column) => column.name === 'initial_hint_count')
       ) {
         connection.transaction(() => connection.exec(initialHintsMigration))();
+      }
+      if (
+        !questionColumns.some((column) => column.name === 'before_media_path')
+      ) {
+        connection.transaction(() =>
+          connection.exec(questionInterludesMigration),
+        )();
       }
       this.connection = connection;
       return connection;

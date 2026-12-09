@@ -13,6 +13,8 @@ import { LiveTextHints } from '../src/components/live/QuestionTypes/LiveTextHint
 import { AnswerFeedbackScreen } from '../src/components/live/AnswerFeedback/AnswerFeedbackScreen';
 import { LetterAnswerBoard } from '../src/components/live/QuestionTypes/LetterAnswerBoard';
 import { OpeningScreen } from '../src/pages/LiveGame/OpeningScreen';
+import { LiveQuestionRenderer } from '../src/components/live/LiveQuestionRenderer';
+import { calculatePotentialPoints } from '../src/utils/liveQuestion';
 
 it('groups whole words while preserving hint indexes across spaces, line breaks and Unicode', () => {
   const view = render(
@@ -119,6 +121,107 @@ it.each(['multiple_options', 'association_hints'] as const)(
   },
 );
 
+it.each(['multiple_options', 'association_hints'] as const)(
+  '%s uses each configured deduction as the total at that hint stage',
+  (type) => {
+    const q = question(type);
+    q.points = 12;
+    q.initial_hint_count = 2;
+    q.hints = [0, 0, 3, 6, 9].map((points_penalty, index) => ({
+      id: index + 1,
+      question_id: q.id,
+      hint_type: 'text' as const,
+      hint_text: `רמז ${index + 1}`,
+      hint_order: index + 1,
+      points_penalty,
+    }));
+    expect(
+      [0, 1, 2, 3].map((count) => calculatePotentialPoints(q, count)),
+    ).toEqual([12, 9, 6, 3]);
+    seed([q]);
+    for (const score of [9, 6, 3]) {
+      act(() => useLiveStore.getState().revealNextHint());
+      expect(useLiveStore.getState().potentialPointsForCurrentQuestion).toBe(
+        score,
+      );
+    }
+  },
+);
+
+it('association hints show matching text only in the answer choices and cap selection', () => {
+  const q = question('association_hints');
+  q.points = 12;
+  q.answers.forEach((answer, index) => {
+    answer.is_correct = index < 3;
+  });
+  q.initial_hint_count = 1;
+  q.hints = [0, 1].map((index) => ({
+    id: index + 1,
+    question_id: q.id,
+    hint_type: 'text' as const,
+    hint_text: q.answers[index].answer_text,
+    hint_order: index + 1,
+    points_penalty: 0,
+  }));
+  seed([q]);
+  const view = render(
+    <LiveQuestionRenderer
+      question={q}
+      revealedHints={0}
+      timeoutExpired={false}
+    />,
+  );
+  expect(screen.getAllByText('אפשרות 1')).toHaveLength(1);
+  expect(
+    view.container.querySelectorAll('[data-revealed-hint="true"]'),
+  ).toHaveLength(1);
+  act(() => useLiveStore.getState().revealNextHint());
+  view.rerender(
+    <LiveQuestionRenderer
+      question={q}
+      revealedHints={1}
+      timeoutExpired={false}
+    />,
+  );
+  expect(screen.getAllByText('אפשרות 2')).toHaveLength(1);
+  expect(
+    view.container.querySelectorAll('[data-revealed-hint="true"]'),
+  ).toHaveLength(2);
+  for (const index of [0, 1, 4])
+    act(() =>
+      useLiveStore.getState().toggleSelectedAnswer(q.answers[index].id),
+    );
+  expect(useLiveStore.getState().selectedAnswerIds).toHaveLength(3);
+  expect(
+    screen.getByRole('button', { name: /אפשרות 3/ }).hasAttribute('disabled'),
+  ).toBe(true);
+  act(() => useLiveStore.getState().toggleSelectedAnswer(q.answers[2].id));
+  expect(useLiveStore.getState().selectedAnswerIds).toHaveLength(3);
+  act(() => useLiveStore.getState().submitSelectedAnswer());
+  expect(useLiveStore.getState().lastAnswerResult).toMatchObject({
+    pointsAwarded: 8,
+    isPartial: true,
+  });
+});
+
+it('a single-correct association question still lets the player change their choice', () => {
+  const q = question('association_hints');
+  q.answers.forEach((answer, index) => {
+    answer.is_correct = index === 0;
+  });
+  seed([q]);
+  render(
+    <LiveQuestionRenderer
+      question={q}
+      revealedHints={0}
+      timeoutExpired={false}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: /אפשרות 2/ }));
+  fireEvent.click(screen.getByRole('button', { name: /אפשרות 1/ }));
+  expect(useLiveStore.getState().selectedAnswerIds).toEqual([q.answers[0].id]);
+});
+
 it('F3 skips within a contestant and Enter advances after the last answered question', () => {
   seed([question('open_answer'), question('open_answer', 2)]);
   renderHook(() =>
@@ -140,7 +243,7 @@ it('F3 skips within a contestant and Enter advances after the last answered ques
   expect(selectCurrentQuestion(useLiveStore.getState())?.id).toBe(100);
 });
 
-it('open answers display their answer on successful feedback', () => {
+it('correct feedback does not repeat the answer, while keeping the explanation', () => {
   render(
     <AnswerFeedbackScreen
       question={question('open_answer')}
@@ -153,5 +256,7 @@ it('open answers display their answer on successful feedback', () => {
       }}
     />,
   );
-  expect(screen.getByText('אב גד')).toBeTruthy();
+  expect(screen.getByText('תשובה נכונה!')).toBeTruthy();
+  expect(screen.getByText('הסבר')).toBeTruthy();
+  expect(screen.queryByText('אב גד')).toBeNull();
 });

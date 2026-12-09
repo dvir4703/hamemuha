@@ -11,6 +11,7 @@ import { createHintDraft } from './types';
 
 interface CompleteSentenceFieldsProps {
   correctAnswerText: string;
+  questionPoints: number;
   hints: HintDraft[];
   prerevealedPositions: number[];
   onPrerevealedPositionsChange: (positions: number[]) => void;
@@ -21,6 +22,7 @@ interface CompleteSentenceFieldsProps {
 
 export function CompleteSentenceFields({
   correctAnswerText,
+  questionPoints,
   prerevealedPositions,
   onPrerevealedPositionsChange,
   hints,
@@ -32,6 +34,14 @@ export function CompleteSentenceFields({
   const positionsUsedByLetterHints = hints
     .filter((hint) => hint.hintType === 'letter_reveal')
     .flatMap((hint) => parseRevealPositions(hint.hintText));
+  const remainingAfterHint = (index: number) =>
+    Math.max(
+      0,
+      questionPoints -
+        hints
+          .slice(0, index + 1)
+          .reduce((total, hint) => total + hint.pointsPenalty, 0),
+    );
 
   const updateHint = (key: string, changes: Partial<HintDraft>) => {
     onHintsChange(
@@ -108,7 +118,7 @@ export function CompleteSentenceFields({
           <div>
             <h3 className="font-display text-base font-black">רמזים</h3>
             <p className="mt-0.5 text-xs text-ink/45">
-              הסדר קובע את סדר החשיפה בלייב
+              הסדר קובע את סדר החשיפה בלייב. כאן ההפחתות מצטברות.
             </p>
           </div>
           <span className="rounded-full bg-canvas px-2.5 py-1 text-xs font-bold text-ink/45">
@@ -174,6 +184,10 @@ export function CompleteSentenceFields({
                   />
                 </div>
               </div>
+              <p className="mt-2 text-xs font-bold text-violet">
+                לאחר רמז זה נשארות {remainingAfterHint(index)} מתוך{' '}
+                {questionPoints} נקודות
+              </p>
               {hint.hintType === 'text' ? (
                 <div className="mt-3">
                   <label className="mb-1.5 block text-xs font-bold text-ink/50">

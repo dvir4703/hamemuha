@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import { Award, Sparkles, Star } from 'lucide-react';
 import { animate, motion, useReducedMotion } from 'framer-motion';
 
-import { LetterAnswerBoard } from '../QuestionTypes/LetterAnswerBoard';
-
 import type { QuestionWithRelations } from '../../../types';
 import { hasHebrewMarks } from '../../../utils/hebrewText';
 
@@ -105,7 +103,7 @@ export function CorrectAnswerScreen({
         }}
         className="live-feedback__headline"
       >
-        <h3>{isPartial ? 'תשובה נכונה חלקית!' : 'תשובה נכונה!'}</h3>
+        <h3>{isPartial ? 'התשובה היא' : 'תשובה נכונה!'}</h3>
       </motion.div>
 
       <motion.div
@@ -127,25 +125,23 @@ export function CorrectAnswerScreen({
         <span className="live-feedback__points-unit">נקודות</span>
       </motion.div>
 
-      {question.question_type === 'complete_sentence' ? (
-        <LetterAnswerBoard
-          answer={question.correct_answer_text ?? ''}
-          revealAll
-        />
-      ) : null}
-
-      {question.question_type === 'open_answer' ? (
-        <article className="live-feedback__answer-reveal">
-          <header>
-            <h4>התשובה הנכונה</h4>
-          </header>
-          <p
-            className="live-feedback__correct-text"
-            data-niqqud={hasHebrewMarks(question.correct_answer_text)}
-          >
-            {question.correct_answer_text}
-          </p>
-        </article>
+      {isPartial ? (
+        <div
+          className="live-feedback__partial-answer"
+          aria-label="התשובה המלאה"
+        >
+          {question.answers
+            .filter((answer) => answer.is_correct)
+            .sort((a, b) => a.display_order - b.display_order || a.id - b.id)
+            .map((answer) => (
+              <span
+                key={answer.id}
+                data-niqqud={hasHebrewMarks(answer.answer_text)}
+              >
+                {answer.answer_text}
+              </span>
+            ))}
+        </div>
       ) : null}
 
       {question.explanation ? (

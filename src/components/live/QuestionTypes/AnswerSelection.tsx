@@ -18,6 +18,7 @@ interface AnswerSelectionProps {
   disabled?: boolean;
   forceSingle?: boolean;
   compact?: boolean;
+  revealedHintAnswerTexts?: Set<string>;
 }
 
 interface AnswerTileProps {
@@ -28,6 +29,7 @@ interface AnswerTileProps {
   disabled: boolean;
   showLetterBadge: boolean;
   trueFalse: boolean;
+  revealedAsHint: boolean;
   onToggle: (answerId: number) => void;
 }
 
@@ -45,6 +47,7 @@ function AnswerTile({
   disabled,
   showLetterBadge,
   trueFalse,
+  revealedAsHint,
   onToggle,
 }: AnswerTileProps) {
   const imageUrl = useImageUrl(answer.image_path);
@@ -61,6 +64,7 @@ function AnswerTile({
       className="live-answer-tile group"
       data-selected={selected}
       data-true-false={trueFalse}
+      data-revealed-hint={revealedAsHint}
     >
       {showLetterBadge ? (
         <span className="live-answer-tile__badge" aria-hidden="true">
@@ -80,6 +84,9 @@ function AnswerTile({
         >
           {answer.answer_text}
         </span>
+        {revealedAsHint ? (
+          <span className="live-answer-tile__hint-indicator">רמז</span>
+        ) : null}
       </span>
 
       <span
@@ -99,6 +106,7 @@ export function AnswerSelection({
   disabled = false,
   forceSingle = false,
   compact = false,
+  revealedHintAnswerTexts,
 }: AnswerSelectionProps) {
   const selectedIds = useLiveStore((state) => state.selectedAnswerIds);
   const hiddenIds = useLiveStore((state) =>
@@ -124,6 +132,10 @@ export function AnswerSelection({
     [answers],
   );
   const multiple = !forceSingle && correctIds.length > 1;
+  const selectionLimit =
+    question.question_type === 'association_hints' && multiple
+      ? correctIds.length
+      : null;
   const trueFalse = question.question_type === 'true_false';
   const visibleAnswers = answers.filter(
     (answer) => !hiddenIds?.includes(answer.id),
@@ -155,7 +167,17 @@ export function AnswerSelection({
             index={answers.indexOf(answer)}
             selected={selectedIds.includes(answer.id)}
             multiple={multiple}
-            disabled={disabled}
+            disabled={
+              disabled ||
+              (selectionLimit !== null &&
+                !selectedIds.includes(answer.id) &&
+                selectedIds.length >= selectionLimit)
+            }
+            revealedAsHint={Boolean(
+              revealedHintAnswerTexts?.has(
+                answer.answer_text.trim().replace(/\s+/g, ' '),
+              ),
+            )}
             showLetterBadge={!trueFalse}
             trueFalse={trueFalse}
             onToggle={toggleAnswer}
@@ -166,7 +188,8 @@ export function AnswerSelection({
       <div className="live-answer-bank__footer">
         {multiple && visibleAnswers.length > 0 ? (
           <p className="live-answer-bank__instruction">
-            נבחרו {selectedIds.length} תשובות
+            נבחרו {selectedIds.length}
+            {selectionLimit !== null ? ` מתוך ${selectionLimit}` : ''} תשובות
           </p>
         ) : null}
       </div>

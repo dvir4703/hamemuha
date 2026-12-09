@@ -15,6 +15,7 @@ interface QuestionMediaPickerProps {
   onSelect: () => void;
   onRemove: () => void;
   label?: string;
+  visualOnly?: boolean;
 }
 
 export function QuestionMediaPicker({
@@ -24,6 +25,7 @@ export function QuestionMediaPicker({
   onSelect,
   onRemove,
   label = 'מדיה לשאלה',
+  visualOnly = false,
 }: QuestionMediaPickerProps) {
   const mediaType = getQuestionMediaType(mediaPath);
 
@@ -111,14 +113,16 @@ export function QuestionMediaPicker({
             <span className="inline-flex items-center gap-1" aria-hidden="true">
               <ImagePlus size={22} />
               <FileVideo2 size={22} />
-              <Music2 size={22} />
+              {!visualOnly ? <Music2 size={22} /> : null}
             </span>
           )}
           {isSelecting ? 'פותחים את בוחר המדיה…' : 'בחירת מדיה מהמחשב'}
         </button>
       )}
       <p className="mt-2 text-xs text-ink/40">
-        PNG, JPG, MP4 או MP3 · ניתן לצרף פריט מדיה אחד לכל שאלה
+        {visualOnly
+          ? 'PNG, JPG או MP4 · תמונה או סרטון אחד'
+          : 'PNG, JPG, MP4 או MP3 · ניתן לצרף פריט מדיה אחד לכל שאלה'}
       </p>
     </div>
   );

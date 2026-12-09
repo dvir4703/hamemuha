@@ -121,6 +121,8 @@ try {
   await page.keyboard.press('Enter');
   await expect(page.locator('.live-intro-video__media')).toBeVisible();
   await page.keyboard.press('Enter');
+  await expect(page.getByLabel('פתיחת מתמודד')).toBeVisible();
+  await page.keyboard.press('Enter');
   await expect(page.locator('.live-question__media img')).toBeVisible();
   await page.waitForFunction(
     () => document.querySelector('.live-question__media img')?.naturalWidth > 0,
@@ -129,7 +131,7 @@ try {
     location.hash = '/';
   });
   await page.getByRole('button', { name: 'פתיחת החידון בדיקת לייב' }).click();
-  await page.waitForURL('**#/quizzes/1/edit');
+  await page.waitForURL(/#\/quizzes\/1\/edit(?:\?.*)?$/);
   await screenshot('quiz-editor-numbers.png');
   console.log(
     'PASS: direct play, card edit navigation, opening copy/logo, Enter intro skip and legacy image media',
@@ -228,7 +230,7 @@ try {
     .getByRole('button', { name: 'ג, מיקום 4', exact: true })
     .click();
   await page.getByRole('button', { name: 'שמירת שאלה' }).click();
-  await page.waitForURL('**#/quizzes/1/edit');
+  await page.waitForURL(/#\/quizzes\/1\/edit(?:\?.*)?$/);
   const saved = await page.evaluate(() => window.api.question.getById(3));
   assert.equal(saved.prerevealed_positions, '[0]');
   assert.equal(saved.hints[0].hint_text, '[1,3]');
@@ -252,7 +254,7 @@ try {
   await expect(page.getByLabel('התשובה הנכונה')).toHaveValue('');
   await page.getByLabel('התשובה הנכונה').fill('תשובה אחרי שינוי סוג');
   await page.getByRole('button', { name: 'שמירת שאלה' }).click();
-  await page.waitForURL('**#/quizzes/1/edit');
+  await page.waitForURL(/#\/quizzes\/1\/edit(?:\?.*)?$/);
   const changedType = await page.evaluate(
     (id) => window.api.question.getById(id),
     typeChangeCopy.id,
@@ -320,7 +322,7 @@ try {
   );
   await expect(page.getByText('הוספת רמז', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'שמירת שאלה' }).click();
-  await page.waitForURL('**#/quizzes/1/edit');
+  await page.waitForURL(/#\/quizzes\/1\/edit(?:\?.*)?$/);
   assert.equal(
     (await page.evaluate(() => window.api.question.getById(6))).hints.length,
     1,
@@ -348,11 +350,12 @@ try {
     await page.getByRole('button', { name: 'הוספת רמז' }).click();
     await page.getByLabel(`טקסט רמז ${index + 1}`).fill(text);
   }
-  await page.getByLabel('הפחתת נקודות לרמז 1').fill('1');
+  // The first hint is an initial (free) hint, so its deduction is locked.
+  await expect(page.getByLabel('הפחתת נקודות לרמז 1')).toBeDisabled();
   await page.getByLabel('הפחתת נקודות לרמז 2').fill('2');
   await page.getByLabel('הפחתת נקודות לרמז 3').fill('3');
   await page.getByRole('button', { name: 'שמירת שאלה' }).click();
-  await page.waitForURL('**#/quizzes/1/edit');
+  await page.waitForURL(/#\/quizzes\/1\/edit(?:\?.*)?$/);
   const convertedMultipleOptions = await page.evaluate(() =>
     window.api.question.getById(5),
   );
@@ -393,7 +396,7 @@ try {
   await page.getByLabel('טקסט רמז 3').fill('עיר של זהב');
   await page.getByLabel('הפחתת נקודות לרמז 3').fill('3');
   await page.getByRole('button', { name: 'שמירת שאלה' }).click();
-  await page.waitForURL('**#/quizzes/1/edit');
+  await page.waitForURL(/#\/quizzes\/1\/edit(?:\?.*)?$/);
   const createdMultipleOptions = await page.evaluate(async () => {
     const questions = await window.api.question.getByQuizId(1);
     const created = questions.find(
@@ -417,7 +420,7 @@ try {
   await page.getByRole('button', { name: 'החלפת מדיה' }).click();
   await expect(page.getByLabel('תצוגה מקדימה של הווידאו')).toBeVisible();
   await page.getByRole('button', { name: 'שמירת שאלה' }).click();
-  await page.waitForURL('**#/quizzes/1/edit');
+  await page.waitForURL(/#\/quizzes\/1\/edit(?:\?.*)?$/);
   assert.match(
     (await page.evaluate(() => window.api.question.getById(1))).image_path,
     /^media\/question-media\/.+\.mp4$/,
@@ -428,6 +431,8 @@ try {
   await expect(page.locator('.live-opening')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.locator('.live-intro-video__media')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('פתיחת מתמודד')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('וידאו מצורף לשאלה')).toBeVisible();
   await page.waitForTimeout(1200);
@@ -449,7 +454,7 @@ try {
   await page.getByRole('button', { name: 'החלפת מדיה' }).click();
   await expect(page.getByLabel('תצוגה מקדימה של האודיו')).toBeVisible();
   await page.getByRole('button', { name: 'שמירת שאלה' }).click();
-  await page.waitForURL('**#/quizzes/1/edit');
+  await page.waitForURL(/#\/quizzes\/1\/edit(?:\?.*)?$/);
   assert.match(
     (await page.evaluate(() => window.api.question.getById(1))).image_path,
     /^media\/question-media\/.+\.mp3$/,
@@ -460,6 +465,8 @@ try {
   await expect(page.locator('.live-opening')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.locator('.live-intro-video__media')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('פתיחת מתמודד')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('אודיו מצורף לשאלה')).toBeVisible();
   await page.waitForFunction(
@@ -473,7 +480,7 @@ try {
   });
   await page.getByRole('button', { name: 'הסרת מדיה' }).click();
   await page.getByRole('button', { name: 'שמירת שאלה' }).click();
-  await page.waitForURL('**#/quizzes/1/edit');
+  await page.waitForURL(/#\/quizzes\/1\/edit(?:\?.*)?$/);
   assert.equal(
     (await page.evaluate(() => window.api.question.getById(1))).image_path,
     null,
@@ -496,6 +503,8 @@ try {
   await expect(page.locator('.live-opening')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.locator('.live-intro-video__media')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('פתיחת מתמודד')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.locator('.live-answer-tile')).toHaveCount(6, {
     timeout: 2000,
@@ -555,7 +564,8 @@ try {
   await screenshot('type-3-hint.png');
   await page.keyboard.press('F1');
   await expect(page.getByText('תשובה נכונה!', { exact: true })).toBeVisible();
-  await expect(page.locator('[data-revealed="true"]')).toHaveCount(4);
+  // A fully correct answer is not repeated on the feedback screen.
+  await expect(page.locator('.live-letter-board')).toHaveCount(0);
   await screenshot('type-3-correct.png');
   // Revisit via the contestant shortcut, which is intentionally retained.
   await page.keyboard.press('1');
@@ -597,9 +607,10 @@ try {
   await expect(page.getByText('8 נקודות', { exact: true })).toBeVisible();
   await page.keyboard.press('F4');
   await expect(page.getByText('רמז שלישי', { exact: true })).toBeVisible();
-  await expect(page.getByText('5 נקודות', { exact: true })).toBeVisible();
+  // Staged hints store the total deduction at each stage (3), not 2 + 3.
+  await expect(page.getByText('7 נקודות', { exact: true })).toBeVisible();
   await page.keyboard.press('F4');
-  await expect(page.getByText('5 נקודות', { exact: true })).toBeVisible();
+  await expect(page.getByText('7 נקודות', { exact: true })).toBeVisible();
   await screenshot('type-5-graded-hints.png');
   await page.keyboard.press('F1');
   await expect(page.getByText('תשובה נכונה!', { exact: true })).toBeVisible();
@@ -622,14 +633,18 @@ try {
   await page.keyboard.press('Enter');
   await expect(page.getByText('תשובה נכונה!', { exact: true })).toBeVisible();
   await page.keyboard.press('Enter');
-  await expect(page.locator('.live-scoreboard')).toBeVisible();
-  await expect(page.getByRole('img', { name: /החידון והחוויה/ })).toBeVisible();
+  await expect(page.getByLabel('סיום החידון')).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: 'המומחה', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('תודה על ההשתתפות!')).toBeVisible();
   await screenshot('scoreboard-branding.png');
   const results = new DatabaseSync(databasePath);
   const savedStats = results
     .prepare('SELECT * FROM contestant_results ORDER BY id DESC LIMIT 1')
     .get();
-  assert.equal(savedStats.total_score, 30);
+  // Type 5 now keeps 7 (staged total deduction 3) instead of 5.
+  assert.equal(savedStats.total_score, 32);
   assert.equal(savedStats.correct_count, 4);
   assert.equal(savedStats.wrong_count, 2);
   assert.equal(savedStats.hints_used, 4);

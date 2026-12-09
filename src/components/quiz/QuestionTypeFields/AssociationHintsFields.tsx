@@ -13,6 +13,7 @@ export function AssociationHintsFields({
   errors,
   onAnswersChange,
   hints,
+  questionPoints,
   initialHintCount,
   onHintsChange,
   onInitialHintCountChange,
@@ -31,6 +32,7 @@ export function AssociationHintsFields({
       </section>
       <TextHintsFields
         hints={hints}
+        questionPoints={questionPoints}
         errors={errors}
         initialHintCount={initialHintCount}
         onHintsChange={onHintsChange}

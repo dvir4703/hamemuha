@@ -1271,7 +1271,7 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: safe center;
   gap: clamp(1rem, 2.1vw, 1.7rem);
@@ -1284,8 +1284,8 @@
   display: grid;
   width: 100%;
   min-width: 0;
-  max-width: 20rem;
-  flex: 1 1 0;
+  max-width: 38rem;
+  flex: 1 1 22rem;
   place-items: center;
   padding: 0.15rem 0;
   direction: rtl;
@@ -1313,10 +1313,23 @@
   margin: 0;
   color: var(--live-ice);
   font-family: 'Rubik Variable', Arial, sans-serif;
-  font-size: clamp(1.12rem, 1.65vw, 1.42rem);
+  font-size: clamp(1.5rem, 2.5vw, 2.4rem);
   font-weight: 760;
   line-height: 1.3;
   overflow-wrap: anywhere;
+}
+
+.live-answer-tile[data-revealed-hint='true'] {
+  border-color: rgba(255, 224, 138, 0.78);
+  box-shadow:
+    0 0 0 2px rgba(255, 224, 138, 0.13),
+    var(--live-answer-glow);
+}
+
+.live-answer-tile__hint-indicator {
+  color: var(--live-spotlight);
+  font-size: 0.8rem;
+  font-weight: 800;
 }
 
 .live-association__answers {
@@ -1625,17 +1638,12 @@
   }
 
   .live-hints-grid {
-    overflow-x: auto;
-    padding-bottom: 0.45rem;
-    overscroll-behavior-inline: contain;
-    scroll-snap-type: inline proximity;
-    scrollbar-width: thin;
+    gap: 0.7rem;
   }
 
   .live-hint-item {
-    min-width: min(9rem, 48vw);
-    flex-basis: min(9rem, 48vw);
-    scroll-snap-align: center;
+    min-width: min(11rem, 100%);
+    flex-basis: min(14rem, 100%);
   }
 
   .live-question--association .live-answer-tile {
@@ -2482,4 +2490,141 @@
   font-weight: 600;
   line-height: 1.5;
   letter-spacing: normal;
+}
+
+/* Interludes, contestant welcomes and the closing brand screen. */
+.live-presentation {
+  position: relative;
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.5rem, 5vh, 4rem);
+  padding: 3rem 2rem;
+  text-align: center;
+  direction: rtl;
+  color: var(--live-ice);
+}
+.live-presentation__logo {
+  width: min(38rem, 70vw);
+  max-height: 38vh;
+  object-fit: contain;
+}
+.live-presentation__title {
+  margin: 0;
+  font-family: 'Rubik Variable', Arial, sans-serif;
+  font-size: clamp(2.5rem, 5.5vw, 6rem);
+  font-weight: 800;
+  line-height: 1.25;
+  color: #ffe08a;
+}
+.live-interlude__play {
+  border: 1px solid rgba(255, 224, 138, 0.35);
+  border-radius: 1rem;
+  padding: 0.75rem 1.4rem;
+  color: #ffe08a;
+  background: rgba(27, 28, 77, 0.8);
+}
+.live-interlude__play:focus-visible {
+  outline: 3px solid #ffe08a;
+  outline-offset: 4px;
+}
+.live-interlude {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  background: #050713;
+  color: #f6f7ff;
+  text-align: center;
+  direction: rtl;
+}
+.live-interlude__frame {
+  width: min(90vw, 90rem);
+  height: min(84dvh, 56rem);
+  min-height: 0;
+  padding: clamp(0.65rem, 1.3vw, 1.25rem);
+  border: 1px solid rgba(255, 224, 138, 0.28);
+  border-radius: clamp(1rem, 2vw, 1.75rem);
+  background: rgba(11, 16, 38, 0.86);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+}
+.live-interlude__frame > img,
+.live-interlude__frame > video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: clamp(0.5rem, 1vw, 1rem);
+}
+.live-interlude__play {
+  position: absolute;
+}
+
+.live-presentation__center {
+  position: relative;
+  display: flex;
+  width: min(92vw, 75rem);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1rem, 3vh, 2rem);
+}
+
+.live-presentation__logo {
+  width: min(26rem, 52vw);
+  max-height: 26vh;
+}
+
+.live-question--association .live-hints-stage {
+  margin-top: clamp(0.7rem, 2vh, 1.4rem);
+}
+
+.live-question--association .live-answer-bank__instruction {
+  padding: 0.5rem 1.15rem;
+  line-height: 1.5;
+}
+
+.live-letter-board {
+  gap: 0.7rem clamp(0.7rem, 1.7vw, 1.3rem);
+}
+
+@media (max-height: 750px) {
+  .live-hints-grid {
+    gap: 0.45rem 1.2rem;
+  }
+
+  .live-hint-item {
+    flex-basis: 20rem;
+  }
+}
+
+/* Long hints spread across the screen instead of stacking in a narrow column. */
+.live-hints-stage {
+  max-width: min(84rem, 100%);
+}
+.live-hint-item {
+  max-width: 48rem;
+}
+.live-hint-item:only-child {
+  max-width: min(72rem, 100%);
+  flex-basis: 100%;
+}
+
+/* Breathing room around the "X of Y selected" counter in the association task. */
+.live-question--association .live-answer-bank__footer {
+  margin-top: clamp(0.6rem, 1.6vh, 1.1rem);
+}
+
+/* Anchor the title itself to the screen center; the logo sits above it. */
+.live-presentation__center {
+  min-height: 1.25em;
+}
+.live-presentation__center .live-presentation__logo {
+  position: absolute;
+  bottom: calc(100% + clamp(1rem, 4vh, 3rem));
+  max-height: 25vh;
 }

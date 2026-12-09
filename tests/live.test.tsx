@@ -119,9 +119,7 @@ describe('live controls and screens', () => {
       expect(screen.getByText('תשובה נכונה!')).toBeTruthy();
       expect(useLiveStore.getState().scoresByContestant.get(1)).toBe(10);
       if (type === 'complete_sentence')
-        expect(
-          document.querySelectorAll('[data-revealed="true"]'),
-        ).toHaveLength(4);
+        expect(document.querySelector('.live-letter-board')).toBeNull();
       act(() => {
         vi.advanceTimersByTime(15000);
       });
@@ -261,16 +259,16 @@ describe('live controls and screens', () => {
 
     key('F4');
     expect(screen.getByText('רמז שלישי')).toBeTruthy();
-    expect(useLiveStore.getState().potentialPointsForCurrentQuestion).toBe(5);
+    expect(useLiveStore.getState().potentialPointsForCurrentQuestion).toBe(7);
     expect(useLiveStore.getState().statsByContestant.get(1)?.hintsUsed).toBe(2);
 
     key('F4');
-    expect(useLiveStore.getState().potentialPointsForCurrentQuestion).toBe(5);
+    expect(useLiveStore.getState().potentialPointsForCurrentQuestion).toBe(7);
     expect(useLiveStore.getState().statsByContestant.get(1)?.hintsUsed).toBe(2);
 
     key('F1');
     expect(screen.getByText('תשובה נכונה!')).toBeTruthy();
-    expect(useLiveStore.getState().lastAnswerResult?.pointsAwarded).toBe(5);
+    expect(useLiveStore.getState().lastAnswerResult?.pointsAwarded).toBe(7);
   });
 
   it.each(['true_false', 'open_answer', 'association_hints'] as const)(
@@ -421,7 +419,7 @@ describe('live controls and screens', () => {
     expect(screen.queryByText(/יישר כוח/)).toBeNull();
   });
 
-  it('finishes after a returned question is skipped again without looping', () => {
+  it('keeps returning an unanswered question after repeated F3 skips until it is answered', () => {
     seed([
       question('open_answer', 1),
       question('open_answer', 2),
@@ -441,10 +439,17 @@ describe('live controls and screens', () => {
     expect(currentQuestionId()).toBe(1);
 
     act(() => useLiveStore.getState().nextQuestion());
-    expect(currentQuestionId()).toBeUndefined();
-    expect(useLiveStore.getState().returnQueueByContestant.get(1)).toEqual([1]);
+    expect(currentQuestionId()).toBe(1);
+    expect(useLiveStore.getState().returnQueueByContestant.get(1)).toEqual([
+      1, 1,
+    ]);
     expect(useLiveStore.getState().answeredQuestionsLog.has('1:1')).toBe(false);
     act(() => useLiveStore.getState().nextQuestion());
+    expect(currentQuestionId()).toBe(1);
+    act(() => {
+      useLiveStore.getState().submitAnswer(true, 10);
+      useLiveStore.getState().nextQuestion();
+    });
     expect(currentQuestionId()).toBeUndefined();
 
     const state = useLiveStore.getState();
@@ -454,7 +459,7 @@ describe('live controls and screens', () => {
         state.scoresByContestant,
         state.statsByContestant,
       ).find((entry) => entry.contestant.id === 1),
-    ).toMatchObject({ score: 20, answered: 2, correct: 2, wrong: 0 });
+    ).toMatchObject({ score: 30, answered: 3, correct: 3, wrong: 0 });
   });
 
   it('keeps ArrowLeft and answered-question reentry separate from the return queue', () => {
@@ -680,7 +685,7 @@ describe('live controls and screens', () => {
     );
     expect(document.querySelectorAll('.live-letter-board')).toHaveLength(1);
     key('F1');
-    expect(document.querySelectorAll('.live-letter-board')).toHaveLength(1);
+    expect(document.querySelectorAll('.live-letter-board')).toHaveLength(0);
     expect(
       document.querySelector('.live-question--complete-sentence'),
     ).toBeNull();
@@ -693,10 +698,42 @@ describe('live controls and screens', () => {
     expect(document.querySelector('.live-question--open-answer')).toBeTruthy();
   });
 
-  it('starts the first question in playing immediately', () => {
+  it.each(['multiple_options', 'association_hints'] as const)(
+    '%s keeps growing hints and answer feedback inside the fitted stage',
+    (type) => {
+      vi.useFakeTimers();
+      const q = seed([question(type), question('open_answer', 2)]);
+      render(
+        <MemoryRouter
+          initialEntries={['/quiz/1/live']}
+          future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+        >
+          <Routes>
+            <Route path="/quiz/:id/live" element={<LiveGame />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      expect(document.querySelector('.live-fitted-content')).toBeTruthy();
+      if (type === 'multiple_options') key('F2');
+      else {
+        fireEvent.click(
+          screen.getByRole('button', {
+            name: new RegExp(q.answers[0].answer_text),
+          }),
+        );
+        key('Enter');
+      }
+      expect(document.querySelector('[data-answer-feedback]')).toBeTruthy();
+      expect(document.querySelector('.live-fitted-content')).toBeTruthy();
+    },
+  );
+
+  it('welcomes the first contestant before starting the question', () => {
     seed();
     useLiveStore.setState({ gamePhase: 'intro_video' });
     useLiveStore.getState().startGame();
+    expect(useLiveStore.getState().gamePhase).toBe('contestant_intro');
+    useLiveStore.getState().continuePresentation();
     expect(useLiveStore.getState().gamePhase).toBe('playing');
     expect(useLiveStore.getState().questionEntrySequence).toBe(1);
   });
@@ -837,6 +874,6 @@ describe('audio, timer and data compatibility', () => {
     const gradedOralQuestion = question('multiple_options');
     expect(calculatePotentialPoints(gradedOralQuestion, 0)).toBe(10);
     expect(calculatePotentialPoints(gradedOralQuestion, 1)).toBe(8);
-    expect(calculatePotentialPoints(gradedOralQuestion, 2)).toBe(5);
+    expect(calculatePotentialPoints(gradedOralQuestion, 2)).toBe(7);
   });
 });

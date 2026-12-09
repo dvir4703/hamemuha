@@ -11,6 +11,7 @@ interface MultipleOptionsFieldsProps {
   isSelectingMedia: boolean;
   correctAnswerText: string;
   hints: HintDraft[];
+  questionPoints: number;
   initialHintCount: number;
   onInitialHintCountChange: (count: number) => void;
   errors: FieldErrors;
@@ -28,6 +29,7 @@ export function MultipleOptionsFields({
   isSelectingMedia,
   correctAnswerText,
   hints,
+  questionPoints,
   initialHintCount,
   onInitialHintCountChange,
   errors,
@@ -111,6 +113,7 @@ export function MultipleOptionsFields({
 
       <TextHintsFields
         hints={hints}
+        questionPoints={questionPoints}
         errors={errors}
         initialHintCount={initialHintCount}
         onHintsChange={onHintsChange}

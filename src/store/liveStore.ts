@@ -30,6 +30,9 @@ export type GamePhase =
   | 'idle'
   | 'opening'
   | 'intro_video'
+  | 'contestant_intro'
+  | 'before_media'
+  | 'after_media'
   | 'playing'
   | 'showing_answer'
   | 'paused'
@@ -58,11 +61,14 @@ export interface AnsweredQuestionLogEntry {
 type ResumableGamePhase = 'playing' | 'showing_answer';
 
 export interface LiveStoreState extends ContestantClockState {
+  introducedContestants: Set<number>;
+  shownBeforeMedia: Set<number>;
+  shownAfterMedia: Set<number>;
   quizId: number | null;
   quiz: Quiz | null;
   contestants: Contestant[];
   questionsByContestant: Map<number, QuestionWithRelations[]>;
-  /** One-pass return visits in first-skip order, one queue per contestant. */
+  /** Return visits in skip order; a skipped return visit is queued again. */
   returnQueueByContestant: Map<number, number[]>;
   currentContestantId: number | null;
   /** Cursor over the regular questions followed by the return queue. */
@@ -86,6 +92,7 @@ export interface LiveStoreState extends ContestantClockState {
   loadQuiz: (quizId: number) => Promise<void>;
   beginIntroVideo: () => void;
   startGame: () => void;
+  continuePresentation: () => void;
   jumpToContestant: (displayOrder: number) => boolean;
   nextQuestion: () => void;
   nextContestant: () => void;
@@ -108,6 +115,9 @@ export interface LiveStoreState extends ContestantClockState {
 }
 
 interface ResettableLiveState extends ContestantClockState {
+  introducedContestants: Set<number>;
+  shownBeforeMedia: Set<number>;
+  shownAfterMedia: Set<number>;
   quizId: number | null;
   quiz: Quiz | null;
   contestants: Contestant[];
@@ -135,6 +145,9 @@ interface ResettableLiveState extends ContestantClockState {
 
 function createIdleState(): ResettableLiveState {
   return {
+    introducedContestants: new Set(),
+    shownBeforeMedia: new Set(),
+    shownAfterMedia: new Set(),
     quizId: null,
     quiz: null,
     contestants: [],
@@ -265,6 +278,17 @@ function getAnsweredQuestionLogKey(
   return `${contestantId}:${questionId}`;
 }
 
+function hasPendingAfterMedia(state: LiveStoreState): boolean {
+  const phase =
+    state.gamePhase === 'paused' ? state.previousGamePhase : state.gamePhase;
+  const question = getCurrentQuestion(state);
+  return Boolean(
+    phase === 'showing_answer' &&
+    question?.after_media_path &&
+    !state.shownAfterMedia.has(question.id),
+  );
+}
+
 export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
   // Settle the elapsed interval at action boundaries as well as display ticks.
   // A late tick must never award points or navigate past the question at expiry.
@@ -302,6 +326,26 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
   const set = (patch: Partial<LiveStoreState>) => {
     rawSet((state) => {
       const next = { ...state, ...patch };
+      // Presentation steps are part of the live sequence and never consume time.
+      // Only route once a session has started, not while loading/previewing data.
+      const question = getCurrentQuestion(next);
+      if (
+        patch.gamePhase === 'playing' &&
+        next.gameStartTime !== null &&
+        question
+      ) {
+        if (
+          next.currentContestantId !== null &&
+          !next.introducedContestants.has(next.currentContestantId)
+        ) {
+          next.gamePhase = 'contestant_intro';
+        } else if (
+          question.before_media_path &&
+          !next.shownBeforeMedia.has(question.id)
+        ) {
+          next.gamePhase = 'before_media';
+        }
+      }
       const contestantId = next.currentContestantId;
       const canRun =
         next.quiz?.timing_mode === 'per_contestant' &&
@@ -312,6 +356,7 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
         (next.remainingTimeMsByContestant.get(contestantId) ?? 0) > 0;
       return {
         ...patch,
+        gamePhase: next.gamePhase,
         runningContestantClock: canRun
           ? next.runningContestantClock?.contestantId === contestantId
             ? next.runningContestantClock
@@ -479,9 +524,46 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
       }
     },
 
+    continuePresentation: () => {
+      const state = readTimedState();
+      const question = getCurrentQuestion(state);
+      if (
+        state.gamePhase === 'contestant_intro' &&
+        state.currentContestantId !== null
+      ) {
+        set({
+          introducedContestants: new Set([
+            ...state.introducedContestants,
+            state.currentContestantId,
+          ]),
+          gamePhase: 'playing',
+        });
+      } else if (state.gamePhase === 'before_media' && question) {
+        set({
+          shownBeforeMedia: new Set([...state.shownBeforeMedia, question.id]),
+          gamePhase: 'playing',
+        });
+      } else if (state.gamePhase === 'after_media' && question) {
+        set({
+          shownAfterMedia: new Set([...state.shownAfterMedia, question.id]),
+          gamePhase: 'showing_answer',
+        });
+        get().nextQuestion();
+      }
+    },
+
     jumpToContestant: (displayOrder) => {
       const state = readTimedState();
-      if (state.gamePhase === 'idle' || state.gamePhase === 'finished') {
+      if (
+        hasPendingAfterMedia(state) ||
+        [
+          'idle',
+          'finished',
+          'contestant_intro',
+          'before_media',
+          'after_media',
+        ].includes(state.gamePhase)
+      ) {
         return false;
       }
       const contestant = state.contestants.find(
@@ -616,18 +698,34 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
         state.currentQuestionIndexByContestant.get(contestantId) ?? 0;
       const currentQuestion = getCurrentQuestion(state);
       if (!currentQuestion) return;
+      if (
+        state.gamePhase === 'showing_answer' &&
+        currentQuestion.after_media_path &&
+        !state.shownAfterMedia.has(currentQuestion.id)
+      ) {
+        set({ gamePhase: 'after_media' });
+        return;
+      }
       const expiry = state.timeExpiryByContestant.get(contestantId);
       if (expiry && !expiry.answered) return;
 
       let returnQueues = state.returnQueueByContestant;
       if (
-        currentIndex < questions.length &&
+        state.gamePhase === 'playing' &&
         !state.answeredQuestionsLog.has(
           getAnsweredQuestionLogKey(contestantId, currentQuestion.id),
         )
       ) {
         const currentQueue = returnQueues.get(contestantId) ?? [];
-        if (!currentQueue.includes(currentQuestion.id)) {
+        // A skip needs exactly one pending visit after the current one.
+        // Skipping a return visit queues another, so F3 remains usable until
+        // the question is answered or the contestant's time runs out. Only
+        // visits still ahead count: after ArrowLeft inside the return segment
+        // the question may already be queued again, and must not be doubled.
+        const pendingVisits = currentQueue.slice(
+          Math.max(0, currentIndex - questions.length + 1),
+        );
+        if (!pendingVisits.includes(currentQuestion.id)) {
           returnQueues = new Map(returnQueues);
           returnQueues.set(contestantId, [...currentQueue, currentQuestion.id]);
         }
@@ -691,6 +789,7 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
     previousQuestion: () => {
       const state = readTimedState();
       if (
+        hasPendingAfterMedia(state) ||
         state.currentContestantId === null ||
         (state.gamePhase !== 'playing' && state.gamePhase !== 'showing_answer')
       ) {
@@ -810,9 +909,18 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
       const multiple =
         question.question_type !== 'true_false' &&
         question.answers.filter((answer) => answer.is_correct).length > 1;
+      const isSelected = state.selectedAnswerIds.includes(answerId);
+      if (
+        question.question_type === 'association_hints' &&
+        multiple &&
+        !isSelected &&
+        state.selectedAnswerIds.length >=
+          question.answers.filter((answer) => answer.is_correct).length
+      )
+        return;
       set({
         selectedAnswerIds: multiple
-          ? state.selectedAnswerIds.includes(answerId)
+          ? isSelected
             ? state.selectedAnswerIds.filter((id) => id !== answerId)
             : [...state.selectedAnswerIds, answerId]
           : [answerId],

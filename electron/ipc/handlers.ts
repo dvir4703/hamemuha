@@ -116,25 +116,30 @@ export function registerIpcHandlers(): void {
   );
 
   handle('result:saveGameResult', (_event, data) => saveGameResult(data));
-  handle('file:selectAndSaveMedia', async (_event, category: string) => {
-    const result = await dialog.showOpenDialog({
-      title: 'בחירת מדיה לשאלה',
-      properties: ['openFile'],
-      filters: [
-        {
-          name: 'מדיה נתמכת',
-          extensions: ['png', 'jpg', 'jpeg', 'mp4', 'mp3'],
-        },
-        { name: 'וידאו', extensions: ['mp4'] },
-        { name: 'אודיו', extensions: ['mp3'] },
-        { name: 'תמונות', extensions: ['png', 'jpg', 'jpeg'] },
-      ],
-    });
+  handle(
+    'file:selectAndSaveMedia',
+    async (_event, category: string, visualOnly = false) => {
+      const result = await dialog.showOpenDialog({
+        title: visualOnly ? 'בחירת תמונה או סרטון' : 'בחירת מדיה לשאלה',
+        properties: ['openFile'],
+        filters: [
+          {
+            name: 'מדיה נתמכת',
+            extensions: visualOnly
+              ? ['png', 'jpg', 'jpeg', 'mp4']
+              : ['png', 'jpg', 'jpeg', 'mp4', 'mp3'],
+          },
+          { name: 'וידאו', extensions: ['mp4'] },
+          ...(visualOnly ? [] : [{ name: 'אודיו', extensions: ['mp3'] }]),
+          { name: 'תמונות', extensions: ['png', 'jpg', 'jpeg'] },
+        ],
+      });
 
-    assertBackupIdle();
-    if (result.canceled || !result.filePaths[0]) return null;
-    return saveMedia(result.filePaths[0], category);
-  });
+      assertBackupIdle();
+      if (result.canceled || !result.filePaths[0]) return null;
+      return saveMedia(result.filePaths[0], category);
+    },
+  );
   handle('result:getById', (_event, id: number) =>
     getGameResultById(requirePositiveId(id)),
   );

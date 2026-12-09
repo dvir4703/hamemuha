@@ -1,3 +1,4 @@
+import { QuestionInterludesFields } from '../../components/quiz/QuestionInterludesFields';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
@@ -77,6 +78,8 @@ export default function QuestionForm() {
     useState<QuestionType>('multiple_choice');
   const [contestantId, setContestantId] = useState(0);
   const [questionText, setQuestionText] = useState('');
+  const [beforeMediaPath, setBeforeMediaPath] = useState<string | null>(null);
+  const [afterMediaPath, setAfterMediaPath] = useState<string | null>(null);
   const [imagePath, setImagePath] = useState<string | null>(null);
   const [points, setPoints] = useState(10);
   const [isUnlimitedTime, setIsUnlimitedTime] = useState(true);
@@ -153,6 +156,8 @@ export default function QuestionForm() {
       setContestantId(question.contestant_id);
       setQuestionText(question.question_text);
       setImagePath(question.image_path);
+      setBeforeMediaPath(question.before_media_path ?? null);
+      setAfterMediaPath(question.after_media_path ?? null);
       setPoints(question.points);
       setIsUnlimitedTime(question.time_limit === null);
       setTimeLimit(normalizeTimeLimit(question.time_limit ?? 30));
@@ -343,6 +348,8 @@ export default function QuestionForm() {
       questionType,
       questionText: questionText.trim(),
       imagePath,
+      beforeMediaPath,
+      afterMediaPath,
       explanation: explanation.trim() || null,
       correctAnswerText:
         questionType === 'complete_sentence' ||
@@ -437,6 +444,7 @@ export default function QuestionForm() {
       case 'complete_sentence':
         return (
           <CompleteSentenceFields
+            questionPoints={points}
             correctAnswerText={correctAnswerText}
             prerevealedPositions={prerevealedPositions}
             onPrerevealedPositionsChange={setPrerevealedPositions}
@@ -457,6 +465,7 @@ export default function QuestionForm() {
       case 'multiple_options':
         return (
           <MultipleOptionsFields
+            questionPoints={points}
             initialHintCount={initialHintCount}
             onInitialHintCountChange={setInitialHintCount}
             questionText={questionText}
@@ -476,6 +485,7 @@ export default function QuestionForm() {
       case 'association_hints':
         return (
           <AssociationHintsFields
+            questionPoints={points}
             hints={hints}
             onHintsChange={setHints}
             initialHintCount={initialHintCount}
@@ -493,6 +503,7 @@ export default function QuestionForm() {
     initialHintCount,
     errors,
     hints,
+    points,
     imagePath,
     mediaUrl,
     isSelectingMedia,
@@ -717,6 +728,15 @@ export default function QuestionForm() {
               </AnimatePresence>
             </section>
 
+            <QuestionInterludesFields
+              before={beforeMediaPath}
+              after={afterMediaPath}
+              onBeforeChange={setBeforeMediaPath}
+              onAfterChange={setAfterMediaPath}
+              onError={(message) =>
+                setErrors((current) => ({ ...current, form: message }))
+              }
+            />
             <section className="rounded-[26px] border border-ink/[0.06] bg-white p-5 shadow-card sm:p-6">
               <label
                 htmlFor="explanation"

@@ -76,7 +76,7 @@ export function WrongAnswerScreen({
         }}
         className="live-feedback__wrong-intro"
       >
-        <h3>{wasTimeout ? 'נגמר הזמן - הנה התשובה' : 'כמעט - הנה התשובה'}</h3>
+        <h3>התשובה היא</h3>
       </motion.div>
 
       <motion.article
@@ -94,7 +94,7 @@ export function WrongAnswerScreen({
         className="live-feedback__answer-reveal"
       >
         <header>
-          <h4>התשובה הנכונה</h4>
+          <h4 className="sr-only">התשובה</h4>
         </header>
 
         {showOptions ? (

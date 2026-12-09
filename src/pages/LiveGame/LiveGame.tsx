@@ -18,7 +18,9 @@ import { selectCurrentQuestion, useLiveStore } from '../../store/liveStore';
 import '../../styles/live-theme.css';
 import { IntroVideoScreen } from './IntroVideoScreen';
 import { OpeningScreen } from './OpeningScreen';
-import { ScoreboardScreen } from './ScoreboardScreen';
+import { ClosingScreen } from './ClosingScreen';
+import { ContestantIntroScreen } from './ContestantIntroScreen';
+import { InterludeMediaScreen } from './InterludeMediaScreen';
 
 export default function LiveGame() {
   const navigate = useNavigate();
@@ -34,7 +36,6 @@ export default function LiveGame() {
     (state) => state.currentContestantId,
   );
   const scores = useLiveStore((state) => state.scoresByContestant);
-  const stats = useLiveStore((state) => state.statsByContestant);
   const gamePhase = useLiveStore((state) => state.gamePhase);
   const questionEntrySequence = useLiveStore(
     (state) => state.questionEntrySequence,
@@ -217,15 +218,40 @@ export default function LiveGame() {
     );
   }
 
+  if (gamePhase === 'contestant_intro' && currentContestant) {
+    return (
+      <>
+        <ContestantIntroScreen number={currentContestant.display_order} />
+        {exitConfirmationDialog}
+      </>
+    );
+  }
+  if (
+    (gamePhase === 'before_media' || gamePhase === 'after_media') &&
+    currentQuestion
+  ) {
+    const path =
+      gamePhase === 'before_media'
+        ? currentQuestion.before_media_path
+        : currentQuestion.after_media_path;
+    return (
+      <>
+        <InterludeMediaScreen
+          key={`${gamePhase}-${currentQuestion.id}`}
+          path={path ?? ''}
+          enabled={!exitConfirmationOpen && !cheatSheetOpen}
+        />
+        {exitConfirmationDialog}
+      </>
+    );
+  }
+
   if (gamePhase === 'finished') {
     return (
       <>
-        <ScoreboardScreen
-          quiz={quiz}
-          contestants={contestants}
-          scoresByContestant={scores}
-          statsByContestant={stats}
+        <ClosingScreen
           isSavingResults={isEnding}
+          enabled={!exitConfirmationOpen}
           onReturnHome={handleReturnHome}
         />
         {exitConfirmationDialog}
@@ -333,7 +359,10 @@ export default function LiveGame() {
               >
                 <FittedLiveContent
                   fit={
+                    isShowingFeedback ||
                     currentQuestion.question_type === 'complete_sentence' ||
+                    currentQuestion.question_type === 'multiple_options' ||
+                    currentQuestion.question_type === 'association_hints' ||
                     Boolean(currentQuestion.image_path)
                   }
                 >

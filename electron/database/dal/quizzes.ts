@@ -176,8 +176,14 @@ export function duplicateQuiz(id: number): Quiz {
       .all(id) as Hint[];
 
     const quizResult = database
-      .prepare('INSERT INTO quizzes (name, timing_mode) VALUES (?, ?)')
-      .run(getNextCopyName(sourceQuiz.name), sourceQuiz.timing_mode);
+      .prepare(
+        'INSERT INTO quizzes (name, timing_mode, logo_path) VALUES (?, ?, ?)',
+      )
+      .run(
+        getNextCopyName(sourceQuiz.name),
+        sourceQuiz.timing_mode,
+        sourceQuiz.logo_path,
+      );
     const newQuizId = Number(quizResult.lastInsertRowid);
     const contestantIdMap = new Map<number, number>();
     const answersByQuestion = new Map<number, AnswerRow[]>();
@@ -226,8 +232,8 @@ export function duplicateQuiz(id: number): Quiz {
           time_limit,
           display_order,
           shuffle_answers,
-          prerevealed_positions, initial_hint_count
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          prerevealed_positions, initial_hint_count, before_media_path, after_media_path
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
     );
     const insertAnswer = database.prepare(
@@ -274,6 +280,8 @@ export function duplicateQuiz(id: number): Quiz {
         question.shuffle_answers,
         question.prerevealed_positions,
         question.initial_hint_count ?? 1,
+        question.before_media_path ?? null,
+        question.after_media_path ?? null,
       );
       const newQuestionId = Number(questionResult.lastInsertRowid);
 

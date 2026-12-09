@@ -67,6 +67,14 @@ export function useKeyboard({
       // Read at the event boundary so one Enter cannot both submit and advance.
       const state = useLiveStore.getState();
       const question = selectCurrentQuestion(state);
+      if (
+        ['contestant_intro', 'before_media', 'after_media'].includes(
+          state.gamePhase,
+        )
+      ) {
+        if (key === 'Enter') state.continuePresentation();
+        return;
+      }
       if (/^[1-9]$/.test(key)) {
         state.jumpToContestant(Number(key));
         return;

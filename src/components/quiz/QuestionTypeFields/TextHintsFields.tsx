@@ -3,6 +3,7 @@ import { createHintDraft, type HintDraft, type FieldErrors } from './types';
 export interface TextHintsFieldsProps {
   hints: HintDraft[];
   errors: FieldErrors;
+  questionPoints: number;
   initialHintCount: number;
   onHintsChange: (hints: HintDraft[]) => void;
   onInitialHintCountChange: (count: number) => void;
@@ -10,10 +11,15 @@ export interface TextHintsFieldsProps {
 export function TextHintsFields({
   hints,
   errors,
+  questionPoints,
   initialHintCount,
   onHintsChange,
   onInitialHintCountChange,
 }: TextHintsFieldsProps) {
+  const remainingPoints = (penalty: number) =>
+    Math.max(0, questionPoints - penalty);
+  const finalPenalty =
+    hints.length > initialHintCount ? hints[hints.length - 1].pointsPenalty : 0;
   const updateHint = (key: string, changes: Partial<HintDraft>) => {
     onHintsChange(
       hints.map((hint) =>
@@ -31,7 +37,8 @@ export function TextHintsFields({
           <div>
             <h3 className="font-display font-black">רמזים מדורגים</h3>
             <p className="text-xs text-ink/45">
-              הרמזים ההתחלתיים מוצגים ללא הפחתת נקודות; השאר נחשפים באמצעות F4
+              הרמזים ההתחלתיים מוצגים ללא הפחתת נקודות; השאר נחשפים באמצעות F4.
+              בכל רמז מציינים את סך הנקודות שיופחתו עד אליו.
             </p>
           </div>
         </div>
@@ -57,6 +64,13 @@ export function TextHintsFields({
           ))}
         </select>
       </label>
+      <p className="mb-4 rounded-xl bg-white px-4 py-3 text-sm font-bold text-ink/70">
+        ניקוד השאלה: {questionPoints} נקודות. לאחר כל הרמזים נשארות{' '}
+        {remainingPoints(finalPenalty)} נקודות.
+        <span className="mt-1 block font-normal">
+          בכל רמז נוסף מוצג הניקוד שיישאר לאחר חשיפתו.
+        </span>
+      </p>
       <div className="space-y-3">
         {hints.map((hint, index) => (
           <div
@@ -88,11 +102,13 @@ export function TextHintsFields({
             </label>
             <label className="block">
               <span className="mb-1.5 block text-xs font-bold text-ink/50">
-                הפחתת נקודות
+                סך הפחתת נקודות
               </span>
               <input
                 type="number"
                 min="0"
+                max={questionPoints}
+                disabled={index < initialHintCount}
                 step="1"
                 value={hint.pointsPenalty}
                 aria-label={`הפחתת נקודות לרמז ${index + 1}`}
@@ -103,6 +119,16 @@ export function TextHintsFields({
                 }
                 className="w-full rounded-xl border border-ink/10 px-3 py-2.5 outline-none focus:border-amber"
               />
+              {index < initialHintCount ? (
+                <span className="mt-1 block text-xs font-semibold text-teal">
+                  נשארות {questionPoints} נקודות · רמז התחלתי חינם
+                </span>
+              ) : (
+                <span className="mt-1 block text-xs font-semibold text-amber-dark">
+                  נשארות {remainingPoints(hint.pointsPenalty)} מתוך{' '}
+                  {questionPoints} נקודות
+                </span>
+              )}
             </label>
             <button
               type="button"

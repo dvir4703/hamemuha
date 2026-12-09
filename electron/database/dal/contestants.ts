@@ -262,8 +262,8 @@ export function duplicateContestant(id: number): Contestant {
           time_limit,
           display_order,
           shuffle_answers,
-          prerevealed_positions, initial_hint_count
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          prerevealed_positions, initial_hint_count, before_media_path, after_media_path
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
     );
     const insertAnswer = database.prepare(
@@ -304,6 +304,8 @@ export function duplicateContestant(id: number): Contestant {
         question.shuffle_answers,
         question.prerevealed_positions,
         question.initial_hint_count ?? 1,
+        question.before_media_path ?? null,
+        question.after_media_path ?? null,
       );
       const newQuestionId = Number(questionResult.lastInsertRowid);
       questionIdMap.set(question.id, newQuestionId);

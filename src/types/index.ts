@@ -32,6 +32,8 @@ export interface Question {
   contestant_id: number;
   question_type: QuestionType;
   question_text: string;
+  before_media_path?: string | null;
+  after_media_path?: string | null;
   image_path: string | null;
   explanation: string | null;
   correct_answer_text: string | null;
@@ -157,6 +159,8 @@ export interface QuestionMutationInput {
   contestantId: number;
   questionType: QuestionType;
   questionText: string;
+  beforeMediaPath?: string | null;
+  afterMediaPath?: string | null;
   imagePath?: string | null;
   explanation?: string | null;
   correctAnswerText?: string | null;
@@ -217,7 +221,10 @@ export interface ElectronApi {
   };
   file: {
     selectAndSaveImage: (category: string) => Promise<string | null>;
-    selectAndSaveMedia: (category: string) => Promise<string | null>;
+    selectAndSaveMedia: (
+      category: string,
+      visualOnly?: boolean,
+    ) => Promise<string | null>;
     getImageUrl: (relativePath: string) => Promise<string>;
     getMediaUrl: (relativePath: string) => Promise<string>;
     getImageDataUrl: (relativePath: string) => Promise<string>;

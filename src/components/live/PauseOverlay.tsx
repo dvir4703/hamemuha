@@ -44,13 +44,6 @@ export function PauseOverlay({ visible }: PauseOverlayProps) {
           <h2 className="mt-8 font-display text-5xl font-extrabold tracking-tight sm:text-7xl">
             המשחק מושהה
           </h2>
-          <p className="mt-5 text-lg font-bold text-white/55 sm:text-xl">
-            לחצו{' '}
-            <kbd className="live-opening__key mx-1 rounded-lg px-3 py-1 font-mono text-base">
-              Space
-            </kbd>{' '}
-            כדי להמשיך
-          </p>
         </div>
       </motion.div>
     </motion.div>

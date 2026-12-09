@@ -55,9 +55,17 @@ export function calculatePotentialPoints(
     return Math.floor(question.points / 2);
   }
 
-  const penalty = getRevealableHints(question)
-    .slice(0, Math.max(0, revealedHints))
-    .reduce((total, hint) => total + hint.points_penalty, 0);
+  const revealed = getRevealableHints(question).slice(
+    0,
+    Math.max(0, revealedHints),
+  );
+  // In staged text-hint questions the editor stores the total deduction at
+  // each stage (3, 6, 9), not three independent deductions to add together.
+  const penalty = ['multiple_options', 'association_hints'].includes(
+    question.question_type,
+  )
+    ? (revealed.at(-1)?.points_penalty ?? 0)
+    : revealed.reduce((total, hint) => total + hint.points_penalty, 0);
 
   return Math.max(0, question.points - penalty);
 }

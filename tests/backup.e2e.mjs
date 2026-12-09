@@ -275,11 +275,14 @@ try {
   await expect(page.locator('.live-opening')).toBeVisible();
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
+  await expect(page.getByLabel('פתיחת מתמודד')).toBeVisible();
+  await page.keyboard.press('Enter');
   await page.waitForFunction(
     () => document.querySelector('.live-question__media img')?.naturalWidth > 0,
   );
   await page.keyboard.press('F1');
-  await expect(page.getByText('תשובה נכונה', { exact: true })).toBeVisible();
+  // The correct-answer screen no longer repeats the answer text itself.
+  await expect(page.getByText('תשובה נכונה!', { exact: true })).toBeVisible();
   await page.keyboard.press('Enter');
   await page.waitForFunction(
     () => document.querySelector('audio')?.readyState >= 1,

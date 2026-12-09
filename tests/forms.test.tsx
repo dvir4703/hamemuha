@@ -17,6 +17,7 @@ function FormHarness() {
   return (
     <>
       <CompleteSentenceFields
+        questionPoints={10}
         correctAnswerText={answer}
         prerevealedPositions={pre}
         hints={hints}
@@ -47,6 +48,7 @@ function MultipleOptionsHarness() {
 
   return (
     <MultipleOptionsFields
+      questionPoints={12}
       initialHintCount={initial}
       onInitialHintCountChange={setInitial}
       questionText={question}
@@ -66,6 +68,8 @@ function MultipleOptionsHarness() {
 }
 it('blocks every letter already used by prereveal or another reveal hint', () => {
   render(<FormHarness />);
+  expect(screen.getByText('לאחר רמז זה נשארות 8 מתוך 10 נקודות')).toBeTruthy();
+  expect(screen.getByText('לאחר רמז זה נשארות 7 מתוך 10 נקודות')).toBeTruthy();
   const pre = within(
     screen.getByRole('group', { name: 'בחירת אותיות גלויות מראש' }),
   );
@@ -103,6 +107,7 @@ it('blocks every letter already used by prereveal or another reveal hint', () =>
 it('association editor includes optional text hints and initial count', () => {
   render(
     <AssociationHintsFields
+      questionPoints={12}
       hints={[]}
       initialHintCount={0}
       onHintsChange={() => undefined}
@@ -115,6 +120,31 @@ it('association editor includes optional text hints and initial count', () => {
   expect(screen.getByRole('button', { name: 'הוספת רמז' })).toBeTruthy();
   expect(screen.getByLabelText('מספר רמזים בתחילת השאלה')).toBeTruthy();
   expect(screen.getByRole('button', { name: /הוספת אפשרות/ })).toBeTruthy();
+});
+
+it('shows remaining points beside each graded hint while initial hints stay free', () => {
+  render(<MultipleOptionsHarness />);
+  expect(screen.getByText(/נשארות 12 נקודות · רמז התחלתי חינם/)).toBeTruthy();
+  expect(screen.getByText('נשארות 10 מתוך 12 נקודות')).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('הפחתת נקודות לרמז 2'), {
+    target: { value: '9' },
+  });
+  expect(screen.getByText('נשארות 3 מתוך 12 נקודות')).toBeTruthy();
+});
+
+it('updates the total remaining points when hints are edited, removed or made free', () => {
+  render(<MultipleOptionsHarness />);
+  expect(screen.getByText(/לאחר כל הרמזים נשארות 9 נקודות/)).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('הפחתת נקודות לרמז 3'), {
+    target: { value: '9' },
+  });
+  expect(screen.getByText(/לאחר כל הרמזים נשארות 3 נקודות/)).toBeTruthy();
+  fireEvent.click(screen.getByLabelText('הסרת רמז 3'));
+  expect(screen.getByText(/לאחר כל הרמזים נשארות 10 נקודות/)).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('מספר רמזים בתחילת השאלה'), {
+    target: { value: '2' },
+  });
+  expect(screen.getByText(/לאחר כל הרמזים נשארות 12 נקודות/)).toBeTruthy();
 });
 
 it('multiple-options editor uses an oral answer and graded text hints', () => {

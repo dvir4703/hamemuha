@@ -66,6 +66,7 @@ function seedTimed(
     ]),
   });
   state().startGame();
+  state().continuePresentation();
   return questions[0];
 }
 
@@ -95,7 +96,10 @@ describe('per-contestant time accounting', () => {
     expect(hook.result.current.remainingSeconds).toBe(27);
     act(() => state().nextQuestion());
     advance(1500);
-    act(() => state().jumpToContestant(2));
+    act(() => {
+      state().jumpToContestant(2);
+      state().continuePresentation();
+    });
     expect(state().remainingTimeMsByContestant.get(1)).toBe(25500);
     expect(hook.result.current.remainingSeconds).toBe(60);
     advance(4000);
@@ -198,6 +202,31 @@ describe('per-contestant time accounting', () => {
     });
   });
 
+  it.each(['open_answer', 'multiple_choice', 'complete_sentence'] as const)(
+    'keeps cycling F3 skipped %s questions within the same remaining time budget',
+    (type) => {
+      seedTimed([question(type, 1), question(type, 2)]);
+      renderHook(() => useContestantTimer(false));
+      advance(1000);
+      act(() => state().nextQuestion());
+      advance(1000);
+      act(() => state().nextQuestion());
+      expect(selectCurrentQuestion(state())?.id).toBe(1);
+      for (const expected of [2, 1, 2, 1]) {
+        advance(1000);
+        act(() => state().nextQuestion());
+        expect(selectCurrentQuestion(state())?.id).toBe(expected);
+      }
+      expect(state().remainingTimeMsByContestant.get(1)).toBe(24000);
+      advance(24000);
+      expect(state().timeExpiryByContestant.get(1)?.questionId).toBe(1);
+      act(() => state().submitAnswer(true, 10));
+      expect(state().lastAnswerResult?.pointsAwarded).toBe(0);
+      act(() => state().nextQuestion());
+      expect(selectCurrentQuestion(state())).toBeNull();
+    },
+  );
+
   it('ends after a zero-point answer on an expired returned question and abandons the remaining queue', () => {
     seedTimed(
       Array.from({ length: 5 }, (_, index) =>
@@ -265,7 +294,10 @@ describe('per-contestant time accounting', () => {
       pointsAwarded: 0,
       wasTimeout: true,
     });
-    act(() => state().jumpToContestant(2));
+    act(() => {
+      state().jumpToContestant(2);
+      state().continuePresentation();
+    });
     act(() => state().jumpToContestant(1));
     expect(selectCurrentQuestion(state())).toBeNull();
     act(() => state().previousQuestion());
@@ -350,7 +382,10 @@ describe('per-contestant time accounting', () => {
       state().submitAnswer(false, 0);
       state().nextQuestion();
     });
-    act(() => state().jumpToContestant(2));
+    act(() => {
+      state().jumpToContestant(2);
+      state().continuePresentation();
+    });
     advance(5000);
     await act(async () => {
       state().submitAnswer(true, 10);
@@ -430,6 +465,7 @@ describe('full live timing/audio routing', () => {
       await act(async () => {
         vi.advanceTimersByTime(0);
       });
+      press('Enter');
       press('Enter');
       press('Enter');
       expect(playQuestionLoopSound).toHaveBeenLastCalledWith('countdown');

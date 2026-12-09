@@ -1,3 +1,4 @@
+import { getQuestionMediaType } from '../../../src/utils/media';
 import type Database from 'better-sqlite3';
 
 import type {
@@ -93,6 +94,16 @@ function validateHints(hints: HintInput[], correctAnswerText?: string): void {
 }
 
 function validateQuestionInput(data: QuestionMutationInput): void {
+  for (const path of [data.beforeMediaPath, data.afterMediaPath]) {
+    if (
+      path != null &&
+      (!['image', 'video'].includes(getQuestionMediaType(path) ?? '') ||
+        !/^(media|images)\//.test(path) ||
+        path.includes('..'))
+    ) {
+      throw new Error('יש לבחור תמונה או סרטון תקינים למדיה לפני ואחרי השאלה.');
+    }
+  }
   requireNonEmpty(data.questionText, 'יש להזין טקסט לשאלה.');
   if (!Number.isInteger(data.quizId) || data.quizId <= 0) {
     throw new Error('החידון שנבחר אינו תקין.');
@@ -234,8 +245,8 @@ function insertQuestion(
         INSERT INTO questions (
           quiz_id, contestant_id, question_type, question_text, image_path,
           explanation, correct_answer_text, points, time_limit, display_order,
-          shuffle_answers, prerevealed_positions, initial_hint_count
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          shuffle_answers, prerevealed_positions, initial_hint_count, before_media_path, after_media_path
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
     )
     .run(
@@ -256,6 +267,8 @@ function insertQuestion(
       ['multiple_options', 'association_hints'].includes(data.questionType)
         ? (data.initialHintCount ?? Math.min(1, data.hints.length))
         : 1,
+      data.beforeMediaPath ?? null,
+      data.afterMediaPath ?? null,
     );
   const questionId = Number(result.lastInsertRowid);
   const usesAnswers = [
@@ -378,7 +391,7 @@ export function updateQuestion(
           UPDATE questions SET
             quiz_id = ?, contestant_id = ?, question_type = ?, question_text = ?,
             image_path = ?, explanation = ?, correct_answer_text = ?, points = ?,
-            time_limit = ?, display_order = ?, shuffle_answers = ?, prerevealed_positions = ?, initial_hint_count = ?
+            time_limit = ?, display_order = ?, shuffle_answers = ?, prerevealed_positions = ?, initial_hint_count = ?, before_media_path = ?, after_media_path = ?
           WHERE id = ?
         `,
       )
@@ -400,6 +413,12 @@ export function updateQuestion(
         ['multiple_options', 'association_hints'].includes(data.questionType)
           ? (data.initialHintCount ?? Math.min(1, data.hints.length))
           : 1,
+        data.beforeMediaPath === undefined
+          ? (existing.before_media_path ?? null)
+          : data.beforeMediaPath,
+        data.afterMediaPath === undefined
+          ? (existing.after_media_path ?? null)
+          : data.afterMediaPath,
         id,
       );
     const usesAnswers = [
@@ -489,6 +508,8 @@ export function duplicateQuestion(
       questionType: source.question_type,
       questionText: source.question_text,
       imagePath: source.image_path,
+      beforeMediaPath: source.before_media_path,
+      afterMediaPath: source.after_media_path,
       explanation: source.explanation,
       correctAnswerText: source.correct_answer_text,
       prerevealedPositions: parseRevealPositions(source.prerevealed_positions),

@@ -236,7 +236,9 @@ try {
       .getByLabel('טקסט השאלה', { exact: true })
       .fill(`${question.question_type} מעודכן`);
     await page.getByRole('button', { name: 'שמירת שאלה', exact: true }).click();
-    await page.waitForURL(`**#/quizzes/${fixture.quiz.id}/edit`);
+    await page.waitForURL(
+      new RegExp(`#/quizzes/${fixture.quiz.id}/edit(?:\\?.*)?$`),
+    );
     const saved = await page.evaluate(
       (id) => window.api.question.getById(id),
       question.id,
@@ -420,6 +422,8 @@ try {
     await page.keyboard.press('Enter');
     await expect(page.locator('.live-intro-video__media')).toBeVisible();
     await page.keyboard.press('Enter');
+    await expect(page.getByLabel('פתיחת מתמודד')).toBeVisible();
+    await page.keyboard.press('Enter');
     await expect(page.locator('.live-letter-board__word')).toHaveCount(5);
     await page.waitForTimeout(400);
     const layout = await checkWords();
@@ -434,7 +438,8 @@ try {
       page.locator('[data-answer-feedback="correct"]'),
     ).toBeVisible();
     await page.waitForTimeout(500);
-    await checkWords();
+    // A fully correct answer is not repeated on the feedback screen.
+    await expect(page.locator('.live-letter-board')).toHaveCount(0);
     await screenshot(`sentence-correct-${width}.png`);
     await page.keyboard.press('Enter');
     await expect(
@@ -456,7 +461,7 @@ try {
       page.locator('[data-answer-feedback="correct"]'),
     ).toBeVisible();
     await page.waitForTimeout(500);
-    await checkWords();
+    await expect(page.locator('.live-letter-board')).toHaveCount(0);
     await page.keyboard.press('1');
     await expect(
       page.getByRole('heading', { name: 'מילה ארוכה במיוחד' }),

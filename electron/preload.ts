@@ -42,8 +42,8 @@ const api: ElectronApi = {
   file: {
     selectAndSaveImage: (category) =>
       ipcRenderer.invoke('file:selectAndSaveImage', category),
-    selectAndSaveMedia: (category) =>
-      ipcRenderer.invoke('file:selectAndSaveMedia', category),
+    selectAndSaveMedia: (category, visualOnly) =>
+      ipcRenderer.invoke('file:selectAndSaveMedia', category, visualOnly),
     getImageUrl: (relativePath) =>
       ipcRenderer.invoke('file:getImageUrl', relativePath),
     getMediaUrl: (relativePath) =>
