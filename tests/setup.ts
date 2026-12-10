@@ -31,6 +31,7 @@ vi.mock('../src/utils/liveSounds', () => ({
 }));
 vi.mock('canvas-confetti', () => ({ default: { create: () => vi.fn() } }));
 vi.mock('howler', () => ({
+  Howler: { autoSuspend: true },
   Howl: class {
     play = vi.fn();
     stop = vi.fn();

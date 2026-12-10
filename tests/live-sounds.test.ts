@@ -9,6 +9,7 @@ const howlInstances = vi.hoisted(
 );
 
 vi.mock('howler', () => ({
+  Howler: { autoSuspend: true },
   Howl: class {
     play = vi.fn((spriteOrId: string | number) =>
       typeof spriteOrId === 'number' ? spriteOrId : 7,
@@ -40,4 +41,10 @@ it('keeps the question loop paused if it restarts during media playback', async 
   const calls = vi.mocked(background.play).mock.calls.length;
   sounds.resumeQuestionLoopSoundAfterMedia();
   expect(background.play).toHaveBeenCalledTimes(calls);
+});
+
+it('keeps the audio context awake so a question loop never starts silent', async () => {
+  await vi.importActual('../src/utils/liveSounds');
+  const { Howler } = await import('howler');
+  expect(Howler.autoSuspend).toBe(false);
 });

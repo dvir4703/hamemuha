@@ -1,4 +1,4 @@
-import { Howl } from 'howler';
+import { Howl, Howler } from 'howler';
 
 import backgroundMusicUrl from '../assets/sounds/background-music.mp3?url';
 import hintSoundUrl from '../assets/sounds/hint.mp3?url';
@@ -8,6 +8,13 @@ const BACKGROUND_MUSIC_LOOP_MS = 56_400;
 const TIMER_COUNTDOWN_LOOP_MS = 10_000;
 
 export type QuestionLoopSound = 'background' | 'countdown';
+
+// Howler suspends the AudioContext after 30 s without sound (feedback screens,
+// media, contestant intros). Waking it is asynchronous, and a stop/play pair
+// issued while it wakes (exit dialog, pause, a quick re-render) can leave the
+// question loop silent for the whole question. A live show app plays sound
+// constantly anyway, so keep the context running.
+Howler.autoSuspend = false;
 
 let activeQuestionLoop: Howl | null = null;
 let activeQuestionLoopId: number | null = null;
