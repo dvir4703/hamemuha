@@ -24,6 +24,12 @@ export default {
         mint: '#9fe1d4',
         hero: '#293153',
       },
+      // One step larger than Tailwind's defaults: the editor's secondary text
+      // must stay comfortable to read for the quiz host.
+      fontSize: {
+        xs: ['0.875rem', { lineHeight: '1.25rem' }],
+        sm: ['1rem', { lineHeight: '1.5rem' }],
+      },
       fontFamily: {
         sans: ['Assistant Variable', 'Arial', 'sans-serif'],
         display: ['Rubik Variable', 'Arial', 'sans-serif'],

@@ -104,22 +104,39 @@ it('blocks every letter already used by prereveal or another reveal hint', () =>
     '{"pre":[0],"hints":[[],[]]}',
   );
 });
-it('association editor includes optional text hints and initial count', () => {
-  render(
+it('association editor has no hints and shows how the points split between correct answers', () => {
+  const answers = ['א', 'ב', 'ג', 'ד'].map((answerText, index) => ({
+    key: answerText,
+    answerText,
+    isCorrect: index < 2,
+  }));
+  const props = {
+    answers,
+    errors: {},
+    onAnswersChange: () => undefined,
+  };
+  const view = render(
+    <AssociationHintsFields questionPoints={20} {...props} />,
+  );
+  expect(screen.queryByText(/רמז/)).toBeNull();
+  expect(screen.getByText('2 נכונות · 2 לא נכונות')).toBeTruthy();
+  expect(screen.getByText('כל תשובה נכונה שווה 10 נקודות')).toBeTruthy();
+  expect(screen.getAllByText('10 נק׳')).toHaveLength(2);
+
+  view.rerender(
     <AssociationHintsFields
-      questionPoints={12}
-      hints={[]}
-      initialHintCount={0}
-      onHintsChange={() => undefined}
-      onInitialHintCountChange={() => undefined}
-      answers={[]}
-      errors={{}}
-      onAnswersChange={() => undefined}
+      questionPoints={20}
+      {...props}
+      answers={answers.map((answer, index) => ({
+        ...answer,
+        isCorrect: index < 3,
+      }))}
     />,
   );
-  expect(screen.getByRole('button', { name: 'הוספת רמז' })).toBeTruthy();
-  expect(screen.getByLabelText('מספר רמזים בתחילת השאלה')).toBeTruthy();
-  expect(screen.getByRole('button', { name: /הוספת אפשרות/ })).toBeTruthy();
+  // An uneven split lists exactly what the live game awards.
+  expect(
+    screen.getByText('תשובה אחת = 6 · 2 תשובות = 13 · 3 תשובות = 20'),
+  ).toBeTruthy();
 });
 
 it('shows remaining points beside each graded hint while initial hints stay free', () => {

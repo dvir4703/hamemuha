@@ -339,13 +339,13 @@ export default function LiveGame() {
                     <Flag size={38} />
                   </span>
                   <h2 className="live-stage__completion-title">
-                    יישר כוח, {currentContestant.name}!
+                    תודה על ההשתתפות {currentContestant.name}!
                   </h2>
-                  <p className="live-stage__completion-copy">
-                    {isContestantTiming && contestantTimer.hasExpired
-                      ? 'הזמן הכולל הסתיים — כל הכבוד על ההשתתפות!'
-                      : 'עבודה נהדרת!'}
-                  </p>
+                  {isContestantTiming && contestantTimer.hasExpired ? (
+                    <p className="live-stage__completion-copy">
+                      הזמן הכולל הסתיים
+                    </p>
+                  ) : null}
                 </motion.div>
               </div>
             ) : currentQuestion ? (
@@ -357,15 +357,7 @@ export default function LiveGame() {
                 }
                 className="live-stage__question-transition"
               >
-                <FittedLiveContent
-                  fit={
-                    isShowingFeedback ||
-                    currentQuestion.question_type === 'complete_sentence' ||
-                    currentQuestion.question_type === 'multiple_options' ||
-                    currentQuestion.question_type === 'association_hints' ||
-                    Boolean(currentQuestion.image_path)
-                  }
-                >
+                <FittedLiveContent>
                   {isShowingFeedback && lastAnswerResult ? (
                     <AnswerFeedbackScreen
                       question={currentQuestion}
@@ -378,9 +370,6 @@ export default function LiveGame() {
                       revealedHints={revealedHints}
                       timeoutExpired={
                         !isContestantTiming && questionTimer.hasExpired
-                      }
-                      contestantTimeExpired={
-                        isContestantTiming && contestantTimer.hasExpired
                       }
                       blocked={exitConfirmationOpen || cheatSheetOpen}
                     />

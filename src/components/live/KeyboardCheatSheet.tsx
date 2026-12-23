@@ -59,15 +59,9 @@ const shortcuts: ShortcutRow[] = [
   },
   {
     keys: ['F4'],
-    action:
-      'חשיפת רמז ("השלם משפט", "מכנה משותף" ו"משימת שיוך") / רמז 50-50 (אמריקאית)',
+    action: 'חשיפת רמז ("השלם משפט" ו"מכנה משותף") / רמז 50-50 (אמריקאית)',
     context: 'בסוגי השאלות המתאימים',
-    types: [
-      'complete_sentence',
-      'multiple_options',
-      'multiple_choice',
-      'association_hints',
-    ],
+    types: ['complete_sentence', 'multiple_options', 'multiple_choice'],
   },
   {
     keys: ['F3'],
@@ -79,7 +73,7 @@ const shortcuts: ShortcutRow[] = [
   {
     keys: ['1-9'],
     action: 'קפיצה ישירה למתמודד לפי מספרו',
-    context: 'במהלך המשחק',
+    context: 'בכל שלב במשחק: 1 למתמודד הראשון, 2 לשני וכן הלאה',
   },
   { keys: ['Space'], action: 'השהיית המשחק / המשך', context: 'במהלך המשחק' },
   { keys: ['Esc'], action: 'יציאה מהמשחק (עם אישור)', context: 'במהלך המשחק' },

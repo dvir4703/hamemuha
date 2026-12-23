@@ -5,6 +5,7 @@ import type { AnswerDraft, FieldErrors } from './types';
 
 interface MultipleChoiceFieldsProps {
   answers: AnswerDraft[];
+  questionPoints: number;
   shuffleAnswers: boolean;
   errors: FieldErrors;
   onAnswersChange: (answers: AnswerDraft[]) => void;
@@ -13,6 +14,7 @@ interface MultipleChoiceFieldsProps {
 
 export function MultipleChoiceFields({
   answers,
+  questionPoints,
   shuffleAnswers,
   errors,
   onAnswersChange,
@@ -22,6 +24,7 @@ export function MultipleChoiceFields({
     <div className="space-y-5">
       <AnswerOptionsEditor
         answers={answers}
+        questionPoints={questionPoints}
         onChange={onAnswersChange}
         error={errors.answers}
         title="תשובות לשאלה האמריקאית"

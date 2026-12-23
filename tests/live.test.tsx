@@ -119,7 +119,9 @@ describe('live controls and screens', () => {
       expect(screen.getByText('תשובה נכונה!')).toBeTruthy();
       expect(useLiveStore.getState().scoresByContestant.get(1)).toBe(10);
       if (type === 'complete_sentence')
-        expect(document.querySelector('.live-letter-board')).toBeNull();
+        expect(
+          screen.getByRole('group', { name: 'התשובה הנכונה: אב גד' }),
+        ).toBeTruthy();
       act(() => {
         vi.advanceTimersByTime(15000);
       });
@@ -201,7 +203,8 @@ describe('live controls and screens', () => {
       false,
     );
     expect(state.potentialPointsForCurrentQuestion).toBe(5);
-    expect(screen.getByText('5 נקודות')).toBeTruthy();
+    // The question's value is not shown to the audience.
+    expect(screen.queryByText('5 נקודות')).toBeNull();
     key('F4');
     key('ArrowRight');
     key('ArrowLeft');
@@ -228,7 +231,7 @@ describe('live controls and screens', () => {
     expect(document.querySelectorAll('[data-revealed="true"]')).toHaveLength(1);
     key('F4');
     expect(document.querySelectorAll('[data-revealed="true"]')).toHaveLength(3);
-    expect(screen.getByText('8 נקודות')).toBeTruthy();
+    expect(useLiveStore.getState().potentialPointsForCurrentQuestion).toBe(8);
     key('F4');
     expect(screen.getByText('רמז טקסט')).toBeTruthy();
     key('F4');
@@ -685,7 +688,11 @@ describe('live controls and screens', () => {
     );
     expect(document.querySelectorAll('.live-letter-board')).toHaveLength(1);
     key('F1');
-    expect(document.querySelectorAll('.live-letter-board')).toHaveLength(0);
+    // Only the full answer on the feedback screen, not the question's board.
+    expect(document.querySelectorAll('.live-letter-board')).toHaveLength(1);
+    expect(
+      document.querySelector('[data-answer-feedback] .live-letter-board'),
+    ).toBeTruthy();
     expect(
       document.querySelector('.live-question--complete-sentence'),
     ).toBeNull();

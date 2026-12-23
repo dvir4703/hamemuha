@@ -66,7 +66,7 @@ export function LiveCompleteSentence({
               .map((hint) => (
                 <motion.article layout key={hint.id} className="live-text-hint">
                   <span className="live-text-hint__icon" aria-hidden="true">
-                    <Lightbulb size={21} />
+                    <Lightbulb />
                   </span>
                   <span data-niqqud={hasHebrewMarks(hint.hint_text)}>
                     {hint.hint_text}

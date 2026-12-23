@@ -95,7 +95,7 @@ it('keeps time, score and question stable through welcome, before/after media, a
 it('only Enter advances presentation, once per keypress, including a held Enter', () => {
   start();
   renderHook(() => useKeyboard({ enabled: true, onExitRequest: vi.fn() }));
-  for (const key of ['F3', 'F1', 'ArrowRight', '2', ' '])
+  for (const key of ['F3', 'F1', 'ArrowRight', ' '])
     fireEvent.keyDown(window, { key, code: key });
   expect(state().gamePhase).toBe('contestant_intro');
   fireEvent.keyDown(window, { key: 'Enter' });
@@ -125,15 +125,13 @@ it('skipping does not show after-media, return visits do not replay before-media
   expect(state().gamePhase).toBe('playing');
   expect(state().scoresByContestant.get(1)).toBe(10);
 });
-it('does not let contestant jumps or back navigation bypass after-answer media', () => {
+it('does not let back navigation bypass after-answer media', () => {
   const q = start();
   const second = state().questionsByContestant.get(1)![1];
   second.after_media_path = 'media/second.mp4';
   state().continuePresentation();
   state().continuePresentation();
   state().submitAnswer(true, 10);
-  expect(state().jumpToContestant(2)).toBe(false);
-  expect(state().currentContestantId).toBe(1);
   state().nextQuestion();
   expect(state().gamePhase).toBe('after_media');
   state().continuePresentation();
@@ -146,6 +144,46 @@ it('does not let contestant jumps or back navigation bypass after-answer media',
   state().continuePresentation();
   expect(state().shownAfterMedia.has(q.id)).toBe(true);
   expect(state().shownAfterMedia.has(second.id)).toBe(true);
+});
+it('number keys move between contestants from the intro, media, question and answer screens', () => {
+  start();
+  renderHook(() => useKeyboard({ enabled: true, onExitRequest: vi.fn() }));
+  const press = (key: string, code = `Digit${key}`) =>
+    fireEvent.keyDown(window, { key, code });
+  const at = () => [state().currentContestantId, state().gamePhase];
+
+  // Contestant intro; the intro that was left is still shown on return.
+  press('2');
+  expect(at()).toEqual([2, 'contestant_intro']);
+  press('1');
+  expect(at()).toEqual([1, 'contestant_intro']);
+  press('1');
+  expect(at()).toEqual([1, 'contestant_intro']);
+  // Media before the question.
+  press('Enter', 'Enter');
+  expect(at()).toEqual([1, 'before_media']);
+  press('2');
+  expect(at()).toEqual([2, 'contestant_intro']);
+  press('Enter', 'Enter');
+  // Shift, or a numpad without Num Lock, still selects a contestant.
+  press('!', 'Digit1');
+  expect(at()).toEqual([1, 'before_media']);
+  press('Enter', 'Enter');
+  expect(at()).toEqual([1, 'playing']);
+  press('ArrowDown', 'Numpad2');
+  expect(at()).toEqual([2, 'playing']);
+  press('1');
+  // The answer screen, with media still waiting after it.
+  act(() => state().submitAnswer(true, 10));
+  press('2');
+  expect(at()).toEqual([2, 'playing']);
+  press('1');
+  // The answered question is not asked again.
+  expect(at()).toEqual([1, 'playing']);
+  expect(selectCurrentQuestion(state())?.id).toBe(2);
+  expect(state().scoresByContestant.get(1)).toBe(10);
+  press('9');
+  expect(state().currentContestantId).toBe(1);
 });
 it('shows the last after-media before saving and closing the game, including on timeout', async () => {
   const save = vi.fn().mockResolvedValue({ id: 1 });
@@ -283,7 +321,7 @@ it('returns home with Enter on the closing screen only after results are saved',
   fireEvent.keyDown(window, { key: 'Enter' });
   expect(onReturnHome).toHaveBeenCalledOnce();
 });
-it('type 6 charges exact hint penalties after free initial hints, clamps at zero and preserves partial credit', () => {
+it('type 6 never charges for hints stored by older versions and keeps partial credit', () => {
   const q = question('association_hints');
   q.points = 100;
   q.initial_hint_count = 1;
@@ -296,17 +334,13 @@ it('type 6 charges exact hint penalties after free initial hints, clamps at zero
     points_penalty,
   }));
   seed([q]);
-  expect(state().revealNextHint()).toBe(83);
+  expect(state().revealNextHint()).toBe(100);
   state().toggleSelectedAnswer(q.answers[0].id);
   state().submitSelectedAnswer();
   expect(state().lastAnswerResult).toMatchObject({
-    pointsAwarded: 41,
+    pointsAwarded: 50,
     isPartial: true,
   });
-  state().jumpToContestant(1);
-  state().revealNextHint();
-  expect(state().revealNextHint()).toBe(0);
-  expect(state().revealNextHint()).toBe(0);
 });
 it('F3 after going back inside the return round does not queue a duplicate visit', () => {
   start(false);

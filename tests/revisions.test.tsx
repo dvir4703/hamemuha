@@ -89,7 +89,7 @@ it.each(['multiple_choice', 'association_hints'] as const)(
   },
 );
 
-it.each(['multiple_options', 'association_hints'] as const)(
+it.each(['multiple_options'] as const)(
   '%s starts with configured free hints, charges only new hints, and hides empty audience messages',
   (type) => {
     const q = question(type);
@@ -121,7 +121,7 @@ it.each(['multiple_options', 'association_hints'] as const)(
   },
 );
 
-it.each(['multiple_options', 'association_hints'] as const)(
+it.each(['multiple_options'] as const)(
   '%s uses each configured deduction as the total at that hint stage',
   (type) => {
     const q = question(type);
@@ -148,50 +148,39 @@ it.each(['multiple_options', 'association_hints'] as const)(
   },
 );
 
-it('association hints show matching text only in the answer choices and cap selection', () => {
+it('association shows every option from the start, ignores stored hints and caps selection', () => {
   const q = question('association_hints');
   q.points = 12;
   q.answers.forEach((answer, index) => {
     answer.is_correct = index < 3;
   });
+  // A question saved by an older version may still carry hints.
   q.initial_hint_count = 1;
   q.hints = [0, 1].map((index) => ({
     id: index + 1,
     question_id: q.id,
     hint_type: 'text' as const,
-    hint_text: q.answers[index].answer_text,
+    hint_text: `רמז ישן ${index}`,
     hint_order: index + 1,
-    points_penalty: 0,
+    points_penalty: 5,
   }));
   seed([q]);
-  const view = render(
+  render(
     <LiveQuestionRenderer
       question={q}
       revealedHints={0}
       timeoutExpired={false}
     />,
   );
-  expect(screen.getAllByText('אפשרות 1')).toHaveLength(1);
-  expect(
-    view.container.querySelectorAll('[data-revealed-hint="true"]'),
-  ).toHaveLength(1);
+  expect(screen.getAllByRole('button')).toHaveLength(q.answers.length);
+  expect(screen.queryByText(/רמז/)).toBeNull();
   act(() => useLiveStore.getState().revealNextHint());
-  view.rerender(
-    <LiveQuestionRenderer
-      question={q}
-      revealedHints={1}
-      timeoutExpired={false}
-    />,
-  );
-  expect(screen.getAllByText('אפשרות 2')).toHaveLength(1);
-  expect(
-    view.container.querySelectorAll('[data-revealed-hint="true"]'),
-  ).toHaveLength(2);
+  expect(useLiveStore.getState().potentialPointsForCurrentQuestion).toBe(12);
+  expect(useLiveStore.getState().revealedHintsForCurrentQuestion).toBe(0);
   for (const index of [0, 1, 4])
     act(() =>
       useLiveStore.getState().toggleSelectedAnswer(q.answers[index].id),
     );
-  expect(useLiveStore.getState().selectedAnswerIds).toHaveLength(3);
   expect(
     screen.getByRole('button', { name: /אפשרות 3/ }).hasAttribute('disabled'),
   ).toBe(true);

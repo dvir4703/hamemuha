@@ -1,10 +1,13 @@
 import { Check, Plus, Trash2 } from 'lucide-react';
 
+import { pointsPerAnswerLabel } from '../../../utils/liveQuestion';
+import { AnswerPointsSummary } from './AnswerPointsSummary';
 import type { AnswerDraft } from './types';
 import { createAnswerDraft } from './types';
 
 interface AnswerOptionsEditorProps {
   answers: AnswerDraft[];
+  questionPoints: number;
   onChange: (answers: AnswerDraft[]) => void;
   error?: string;
   title?: string;
@@ -20,12 +23,14 @@ const selectedClasses = {
 
 export function AnswerOptionsEditor({
   answers,
+  questionPoints,
   onChange,
   error,
   title = 'אפשרויות תשובה',
   addLabel = 'הוספת תשובה',
   accent = 'teal',
 }: AnswerOptionsEditorProps) {
+  const correctCount = answers.filter((answer) => answer.isCorrect).length;
   const update = (key: string, changes: Partial<AnswerDraft>) => {
     onChange(
       answers.map((answer) =>
@@ -44,8 +49,14 @@ export function AnswerOptionsEditor({
           </p>
         </div>
         <span className="rounded-full bg-canvas px-2.5 py-1 text-xs font-bold text-ink/45">
-          {answers.length} אפשרויות
+          {correctCount} נכונות · {answers.length - correctCount} לא נכונות
         </span>
+      </div>
+      <div className="mb-4">
+        <AnswerPointsSummary
+          points={questionPoints}
+          correctCount={correctCount}
+        />
       </div>
 
       <div className="space-y-2.5">
@@ -86,6 +97,11 @@ export function AnswerOptionsEditor({
                 ) : null}
               </span>
               נכון
+              {answer.isCorrect ? (
+                <span className="whitespace-nowrap rounded-lg bg-amber px-2 py-1 font-black text-ink">
+                  {pointsPerAnswerLabel(questionPoints, correctCount)}
+                </span>
+              ) : null}
             </label>
             <button
               type="button"

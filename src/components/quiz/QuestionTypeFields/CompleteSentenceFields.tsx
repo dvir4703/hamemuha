@@ -5,6 +5,7 @@ import {
   parseRevealPositions,
   serializeRevealPositions,
 } from '../../../utils/letterReveal';
+import { AnswerPointsSummary } from './AnswerPointsSummary';
 import { LetterPositionPicker } from './LetterPositionPicker';
 import type { FieldErrors, HintDraft } from './types';
 import { createHintDraft } from './types';
@@ -96,6 +97,8 @@ export function CompleteSentenceFields({
           </p>
         ) : null}
       </div>
+
+      <AnswerPointsSummary points={questionPoints} />
 
       <section className="rounded-[20px] border border-violet/15 bg-violet/[0.035] p-4">
         <h3 className="font-display text-base font-black">

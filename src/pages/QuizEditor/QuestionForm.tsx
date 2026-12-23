@@ -272,10 +272,10 @@ export default function QuestionForm() {
     }
     if (
       questionType === 'complete_sentence' ||
-      ['multiple_options', 'association_hints'].includes(questionType)
+      questionType === 'multiple_options'
     ) {
       if (
-        ['multiple_options', 'association_hints'].includes(questionType) &&
+        questionType === 'multiple_options' &&
         hints.some((hint) => hint.hintType !== 'text')
       )
         next.hints = 'בסוג שאלה זה ניתן להוסיף רמזים טקסטואליים בלבד.';
@@ -427,6 +427,7 @@ export default function QuestionForm() {
       case 'multiple_choice':
         return (
           <MultipleChoiceFields
+            questionPoints={points}
             answers={answers}
             shuffleAnswers={shuffleAnswers}
             errors={errors}
@@ -437,6 +438,7 @@ export default function QuestionForm() {
       case 'true_false':
         return (
           <TrueFalseFields
+            questionPoints={points}
             correctValue={trueFalseCorrect}
             onChange={setTrueFalseCorrect}
           />
@@ -457,6 +459,7 @@ export default function QuestionForm() {
       case 'open_answer':
         return (
           <OpenAnswerFields
+            questionPoints={points}
             value={correctAnswerText}
             errors={errors}
             onChange={setCorrectAnswerText}
@@ -486,10 +489,6 @@ export default function QuestionForm() {
         return (
           <AssociationHintsFields
             questionPoints={points}
-            hints={hints}
-            onHintsChange={setHints}
-            initialHintCount={initialHintCount}
-            onInitialHintCountChange={setInitialHintCount}
             answers={answers}
             errors={errors}
             onAnswersChange={setAnswers}
@@ -710,9 +709,7 @@ export default function QuestionForm() {
                     : 'מבנה התשובה'}
                 </h2>
                 <p className="mt-1 text-sm text-ink/45">
-                  {questionType === 'association_hints'
-                    ? 'אלמנט מרכזי ואפשרויות תשובה המוצגות יחד'
-                    : typeMeta.description}
+                  {typeMeta.description}
                 </p>
               </div>
               <AnimatePresence mode="wait" initial={false}>

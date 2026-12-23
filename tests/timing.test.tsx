@@ -309,7 +309,7 @@ describe('per-contestant time accounting', () => {
     it(`${type}: accepts a manual answer after zero, awards zero and closes the remaining questions`, () => {
       const q = seedTimed([question(type), question('open_answer', 2)]);
       function Harness() {
-        const timer = useContestantTimer(false);
+        useContestantTimer(false);
         const current = useLiveStore(selectCurrentQuestion);
         useKeyboard({ enabled: true, onExitRequest: () => undefined });
         return current ? (
@@ -317,14 +317,14 @@ describe('per-contestant time accounting', () => {
             question={current}
             revealedHints={0}
             timeoutExpired={false}
-            contestantTimeExpired={timer.hasExpired}
           />
         ) : null;
       }
       render(<Harness />);
       advance(30000);
       expect(state().gamePhase).toBe('playing');
-      expect(screen.getByText('0 נקודות')).toBeTruthy();
+      expect(state().potentialPointsForCurrentQuestion).toBe(0);
+      expect(screen.queryByText(/נקודות|הזמן הסתיים/)).toBeNull();
       press('ArrowRight');
       press('ArrowLeft');
       press('1');

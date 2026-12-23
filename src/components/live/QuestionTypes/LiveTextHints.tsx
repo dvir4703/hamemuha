@@ -9,11 +9,9 @@ import {
 export function LiveTextHints({
   question,
   revealedHints,
-  answerTexts,
 }: {
   question: QuestionWithRelations;
   revealedHints: number;
-  answerTexts?: Set<string>;
 }) {
   const shouldReduceMotion = useReducedMotion();
   const hints = getOrderedHints(question);
@@ -21,24 +19,19 @@ export function LiveTextHints({
     0,
     getInitialHintCount(question) + revealedHints,
   );
-  const distinctHints = visibleHints.filter(
-    (hint) =>
-      !answerTexts?.has((hint.hint_text ?? '').trim().replace(/\s+/g, ' ')),
-  );
-  if (distinctHints.length === 0) return null;
+  if (visibleHints.length === 0) return null;
   return (
     <div className="live-hints-stage">
       <div className="live-hints-stage__header">
         <span className="live-hints-stage__title">
-          <Lightbulb size={18} aria-hidden="true" />
+          <Lightbulb size={28} aria-hidden="true" />
           רמזים שנחשפו · {visibleHints.length} מתוך {hints.length}
         </span>
       </div>
 
       <AnimatePresence initial={false}>
         <motion.ol layout className="live-hints-grid" aria-live="polite">
-          {distinctHints.map((hint, visibleIndex) => {
-            const index = hints.indexOf(hint);
+          {visibleHints.map((hint, index) => {
             return (
               <motion.li
                 layout
@@ -63,12 +56,10 @@ export function LiveTextHints({
                   mass: 0.86,
                 }}
                 className="live-hint-item"
-                data-current={visibleIndex === distinctHints.length - 1}
+                data-current={index === visibleHints.length - 1}
               >
                 <div className="live-hint-item__copy">
-                  <span className="live-hint-item__label">
-                    {index === 0 ? 'הרמז הראשון' : `רמז ${index + 1}`}
-                  </span>
+                  <span className="live-hint-item__label">רמז {index + 1}</span>
                   <p data-niqqud={hasHebrewMarks(hint.hint_text)}>
                     {hint.hint_text || 'רמז ללא טקסט'}
                   </p>

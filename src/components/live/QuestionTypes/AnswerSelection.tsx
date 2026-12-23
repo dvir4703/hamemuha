@@ -18,7 +18,6 @@ interface AnswerSelectionProps {
   disabled?: boolean;
   forceSingle?: boolean;
   compact?: boolean;
-  revealedHintAnswerTexts?: Set<string>;
 }
 
 interface AnswerTileProps {
@@ -29,7 +28,6 @@ interface AnswerTileProps {
   disabled: boolean;
   showLetterBadge: boolean;
   trueFalse: boolean;
-  revealedAsHint: boolean;
   onToggle: (answerId: number) => void;
 }
 
@@ -47,7 +45,6 @@ function AnswerTile({
   disabled,
   showLetterBadge,
   trueFalse,
-  revealedAsHint,
   onToggle,
 }: AnswerTileProps) {
   const imageUrl = useImageUrl(answer.image_path);
@@ -64,7 +61,6 @@ function AnswerTile({
       className="live-answer-tile group"
       data-selected={selected}
       data-true-false={trueFalse}
-      data-revealed-hint={revealedAsHint}
     >
       {showLetterBadge ? (
         <span className="live-answer-tile__badge" aria-hidden="true">
@@ -84,9 +80,6 @@ function AnswerTile({
         >
           {answer.answer_text}
         </span>
-        {revealedAsHint ? (
-          <span className="live-answer-tile__hint-indicator">רמז</span>
-        ) : null}
       </span>
 
       <span
@@ -106,7 +99,6 @@ export function AnswerSelection({
   disabled = false,
   forceSingle = false,
   compact = false,
-  revealedHintAnswerTexts,
 }: AnswerSelectionProps) {
   const selectedIds = useLiveStore((state) => state.selectedAnswerIds);
   const hiddenIds = useLiveStore((state) =>
@@ -173,11 +165,6 @@ export function AnswerSelection({
                 !selectedIds.includes(answer.id) &&
                 selectedIds.length >= selectionLimit)
             }
-            revealedAsHint={Boolean(
-              revealedHintAnswerTexts?.has(
-                answer.answer_text.trim().replace(/\s+/g, ' '),
-              ),
-            )}
             showLetterBadge={!trueFalse}
             trueFalse={trueFalse}
             onToggle={toggleAnswer}

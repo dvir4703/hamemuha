@@ -10,6 +10,9 @@ import {
   resumeQuestionLoopSoundAfterMedia,
 } from '../../../utils/liveSounds';
 
+/** From this length a question is a paragraph rather than a headline. */
+const LONG_TITLE_LENGTH = 90;
+
 interface LiveQuestionHeaderProps {
   headingId: string;
   imagePath: string | null;
@@ -99,6 +102,7 @@ export function LiveQuestionHeader({
           }}
           className="live-question__title"
           data-niqqud={hasHebrewMarks(title)}
+          data-long={title.length > LONG_TITLE_LENGTH}
         >
           {title}
         </motion.h3>

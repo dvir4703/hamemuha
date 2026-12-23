@@ -1,21 +1,40 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
-/** Keep long sentence boards and their feedback inside the audience stage. */
-export function FittedLiveContent({
-  fit,
-  children,
-}: {
-  fit: boolean;
-  children: ReactNode;
-}) {
+const SCALE_STEP = 0.05;
+const MIN_TITLE_SCALE = 0.5;
+const MIN_TEXT_SCALE = 0.6;
+
+/**
+ * Keep every question and its feedback inside the audience stage.
+ *
+ * Text is made smaller first, so it re-wraps across the full width and stays as
+ * large as possible: a long question shrinks its own title before anything
+ * else. Only what still does not fit is scaled down as a whole.
+ */
+export function FittedLiveContent({ children }: { children: ReactNode }) {
   const frameRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const frame = frameRef.current;
     const content = contentRef.current;
-    if (!fit || !frame || !content) return;
+    if (!frame || !content) return;
+    const setScale = (name: string, value: number) =>
+      content.style.setProperty(name, String(Math.round(value * 100) / 100));
+    // Smaller text only wins height; excess width is left to the final scale.
+    const fits = () => content.offsetHeight <= frame.clientHeight;
+    const shrinkUntilItFits = (name: string, minimum: number) => {
+      for (let scale = 1; !fits() && scale > minimum;) {
+        scale = Math.max(minimum, scale - SCALE_STEP);
+        setScale(name, scale);
+      }
+    };
     const resize = () => {
+      setScale('--live-title-scale', 1);
+      setScale('--live-text-scale', 1);
+      if (content.querySelector('.live-question__title[data-long="true"]'))
+        shrinkUntilItFits('--live-title-scale', MIN_TITLE_SCALE);
+      shrinkUntilItFits('--live-text-scale', MIN_TEXT_SCALE);
       const scale = Math.min(
         1,
         frame.clientHeight / Math.max(1, content.offsetHeight),
@@ -28,9 +47,8 @@ export function FittedLiveContent({
     observer.observe(content);
     resize();
     return () => observer.disconnect();
-  }, [fit]);
+  }, []);
 
-  if (!fit) return children;
   return (
     <div ref={frameRef} className="live-fitted-content">
       <div ref={contentRef} className="live-fitted-content__inner">

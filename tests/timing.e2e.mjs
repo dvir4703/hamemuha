@@ -370,7 +370,7 @@ try {
   await expect(page.locator('.live-feedback')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(
-    page.getByText('הזמן הכולל הסתיים — כל הכבוד על ההשתתפות!', {
+    page.getByText('הזמן הכולל הסתיים', {
       exact: true,
     }),
   ).toBeVisible();

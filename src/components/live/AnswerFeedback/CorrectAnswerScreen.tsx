@@ -4,6 +4,7 @@ import { animate, motion, useReducedMotion } from 'framer-motion';
 
 import type { QuestionWithRelations } from '../../../types';
 import { hasHebrewMarks } from '../../../utils/hebrewText';
+import { LetterAnswerBoard } from '../QuestionTypes/LetterAnswerBoard';
 
 interface CorrectAnswerScreenProps {
   question: QuestionWithRelations;
@@ -105,6 +106,11 @@ export function CorrectAnswerScreen({
       >
         <h3>{isPartial ? 'התשובה היא' : 'תשובה נכונה!'}</h3>
       </motion.div>
+
+      {question.question_type === 'complete_sentence' &&
+      question.correct_answer_text ? (
+        <LetterAnswerBoard answer={question.correct_answer_text} revealAll />
+      ) : null}
 
       <motion.div
         initial={

@@ -1892,3 +1892,95 @@
     text-align: center;
   }
 }
+
+/* Audience text sizes on the feedback screens (see the end of live-theme.css). */
+.live-feedback__answer-option {
+  font-size: calc(
+    clamp(1.7rem, min(2.5vw, 4.4vh), 2.7rem) * var(--live-text-scale, 1)
+  );
+  color: rgba(246, 247, 255, 0.42);
+  overflow-wrap: anywhere;
+}
+
+.live-feedback__answer-option strong {
+  font-size: clamp(1.05rem, 2vh, 1.4rem);
+}
+
+.live-feedback__correct-text {
+  font-size: calc(
+    clamp(2.2rem, min(4vw, 7vh), 4rem) * var(--live-text-scale, 1)
+  );
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.live-feedback__partial-answer span {
+  font-family: 'Rubik Variable', Arial, sans-serif;
+  font-size: calc(
+    clamp(1.8rem, min(2.8vw, 5vh), 3rem) * var(--live-text-scale, 1)
+  );
+}
+
+.live-feedback__points-label,
+.live-feedback__points-unit {
+  font-size: clamp(1.1rem, 2.1vh, 1.5rem);
+}
+
+.live-feedback__explanation,
+.live-feedback__wrong-explanation {
+  width: min(80rem, 94%);
+  padding: 1rem 1.5rem;
+}
+
+.live-feedback__explanation span,
+.live-feedback__wrong-explanation span {
+  font-size: clamp(1.15rem, 2.2vh, 1.55rem);
+  letter-spacing: 0.02em;
+}
+
+.live-feedback__explanation p,
+.live-feedback__wrong-explanation p {
+  color: var(--live-ice);
+  font-size: calc(
+    clamp(1.6rem, min(2.3vw, 4.2vh), 2.5rem) * var(--live-text-scale, 1)
+  );
+}
+
+/* Complete-the-sentence shows the full answer after a correct reply as well;
+   the headline and points step back to leave room for it. */
+.live-feedback--correct:has(.live-letter-board) .live-feedback__headline h3 {
+  font-size: clamp(3.2rem, min(5.6vw, 9.5vh), 6rem);
+}
+
+.live-feedback--correct:has(.live-letter-board) .live-feedback__points {
+  min-height: 7.4rem;
+  padding-block: 0.5rem;
+}
+
+/* On short screens the answer and its explanation matter more than the
+   decorative seal, so the seal goes and the points take a single line. */
+@media (max-height: 900px) {
+  .live-feedback:has(.live-letter-board):has(
+      .live-feedback__explanation,
+      .live-feedback__wrong-explanation
+    )
+    :is(.live-feedback__victory-seal, .live-feedback__near-miss-seal) {
+    display: none;
+  }
+
+  .live-feedback--correct:has(.live-letter-board):has(
+      .live-feedback__explanation
+    )
+    .live-feedback__points {
+    width: auto;
+    min-height: 0;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.5rem 1.6rem;
+  }
+
+  .live-feedback:has(.live-letter-board) .live-letter-board {
+    margin-top: 0;
+  }
+}

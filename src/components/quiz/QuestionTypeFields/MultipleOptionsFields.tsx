@@ -1,6 +1,7 @@
 import { Eye, Focus } from 'lucide-react';
 
 import { QuestionMediaPicker } from '../QuestionMediaPicker';
+import { AnswerPointsSummary } from './AnswerPointsSummary';
 import type { FieldErrors, HintDraft } from './types';
 import { TextHintsFields } from './TextHintsFields';
 
@@ -105,6 +106,9 @@ export function MultipleOptionsFields({
             {errors.correctAnswerText}
           </p>
         ) : null}
+        <div className="mt-4">
+          <AnswerPointsSummary points={questionPoints} />
+        </div>
         <p className="mt-3 flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 text-sm text-sky-900">
           <Eye size={17} /> התשובה אינה מוצגת למתמודד; המנחה שופט אותה בעל־פה
           באמצעות F1/F2.

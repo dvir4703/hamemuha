@@ -1,14 +1,17 @@
 import { Eye } from 'lucide-react';
 
+import { AnswerPointsSummary } from './AnswerPointsSummary';
 import type { FieldErrors } from './types';
 
 interface OpenAnswerFieldsProps {
+  questionPoints: number;
   value: string;
   errors: FieldErrors;
   onChange: (value: string) => void;
 }
 
 export function OpenAnswerFields({
+  questionPoints,
   value,
   errors,
   onChange,
@@ -34,6 +37,9 @@ export function OpenAnswerFields({
           {errors.correctAnswerText}
         </p>
       ) : null}
+      <div className="mt-4">
+        <AnswerPointsSummary points={questionPoints} />
+      </div>
       <p className="mt-3 flex items-center gap-2 rounded-xl bg-sky-50 px-3 py-2.5 text-sm text-sky-900">
         <Eye size={17} /> התשובה מוצגת לקונטרולר בלבד; המנחה שופט את התשובה
         בעל־פה.

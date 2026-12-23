@@ -36,9 +36,12 @@ export function useKeyboard({
         isEditableTarget(event.target)
       )
         return;
+      // Physical digit keys, so Shift, the keyboard language or a numpad
+      // without Num Lock never break the contestant shortcuts.
+      const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code)?.[1];
       const key = ['F1', 'F2', 'F3', 'F4'].includes(event.code)
         ? event.code
-        : event.key;
+        : (digit ?? event.key);
       const handled =
         [
           'Enter',
@@ -67,16 +70,16 @@ export function useKeyboard({
       // Read at the event boundary so one Enter cannot both submit and advance.
       const state = useLiveStore.getState();
       const question = selectCurrentQuestion(state);
+      if (/^[1-9]$/.test(key)) {
+        state.jumpToContestant(Number(key));
+        return;
+      }
       if (
         ['contestant_intro', 'before_media', 'after_media'].includes(
           state.gamePhase,
         )
       ) {
         if (key === 'Enter') state.continuePresentation();
-        return;
-      }
-      if (/^[1-9]$/.test(key)) {
-        state.jumpToContestant(Number(key));
         return;
       }
       switch (key) {
@@ -113,12 +116,9 @@ export function useKeyboard({
       if (key === 'F2' && isOral) state.submitAnswer(false, 0);
       if (
         key === 'F4' &&
-        [
-          'multiple_choice',
-          'complete_sentence',
-          'multiple_options',
-          'association_hints',
-        ].includes(question.question_type)
+        ['multiple_choice', 'complete_sentence', 'multiple_options'].includes(
+          question.question_type,
+        )
       ) {
         state.revealNextHint();
         if (

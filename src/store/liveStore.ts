@@ -11,6 +11,7 @@ import {
   getRevealableHints,
   isSelectionQuestion,
   chooseFiftyFiftyHiddenIds,
+  pointsForCorrectAnswers,
 } from '../utils/liveQuestion';
 import { CONTESTANT_TIME_DEFAULT } from '../utils/timeLimit';
 
@@ -399,9 +400,14 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
             window.api.question.getByQuizId(quizId),
           ]);
         if (requestId !== latestLoadRequest) return;
-        const contestants = [...loadedContestants].sort(
-          (a, b) => a.display_order - b.display_order || a.id - b.id,
-        );
+        // Deleting a contestant leaves a gap in the stored order. Number them by
+        // position so the on-screen number always matches its 1–9 shortcut.
+        const contestants = [...loadedContestants]
+          .sort((a, b) => a.display_order - b.display_order || a.id - b.id)
+          .map((contestant, index) => ({
+            ...contestant,
+            display_order: index + 1,
+          }));
         const questionsByContestant = new Map<
           number,
           QuestionWithRelations[]
@@ -555,23 +561,40 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
     jumpToContestant: (displayOrder) => {
       const state = readTimedState();
       if (
-        hasPendingAfterMedia(state) ||
-        [
-          'idle',
-          'finished',
-          'contestant_intro',
-          'before_media',
-          'after_media',
-        ].includes(state.gamePhase)
+        ['idle', 'opening', 'intro_video', 'finished'].includes(state.gamePhase)
       ) {
         return false;
       }
+      const isPresenting = [
+        'contestant_intro',
+        'before_media',
+        'after_media',
+      ].includes(state.gamePhase);
       const contestant = state.contestants.find(
         (item) => item.display_order === displayOrder,
       );
       if (!contestant) return false;
+      const isChangingContestant = contestant.id !== state.currentContestantId;
+      if (isPresenting && !isChangingContestant) return false;
 
       const indexes = new Map(state.currentQuestionIndexByContestant);
+      // Leaving from the answer screen finishes that question, so coming back
+      // continues with the next one instead of replaying the answered one.
+      const phaseBeforePause =
+        state.gamePhase === 'paused'
+          ? state.previousGamePhase
+          : state.gamePhase;
+      if (
+        isChangingContestant &&
+        state.currentContestantId !== null &&
+        (phaseBeforePause === 'showing_answer' ||
+          phaseBeforePause === 'after_media')
+      ) {
+        indexes.set(
+          state.currentContestantId,
+          (indexes.get(state.currentContestantId) ?? 0) + 1,
+        );
+      }
       for (const [id, expiry] of state.timeExpiryByContestant) {
         if (expiry.answered)
           indexes.set(
@@ -584,7 +607,6 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
           );
       }
 
-      const isChangingContestant = contestant.id !== state.currentContestantId;
       const currentQuestion = getCurrentQuestion(state);
       const targetQuestionIndex = indexes.get(contestant.id) ?? 0;
       const targetQuestion = getQuestionAtVisitIndex(
@@ -606,10 +628,7 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
       );
       const shouldResetQuestionState =
         isChangingContestant || isReenteringAnsweredQuestion;
-      const nextPhase =
-        state.gamePhase === 'playing' || state.gamePhase === 'showing_answer'
-          ? 'playing'
-          : state.gamePhase;
+      const nextPhase = state.gamePhase === 'paused' ? 'paused' : 'playing';
       const nextPreviousPhase =
         state.gamePhase === 'paused' && shouldResetQuestionState
           ? 'playing'
@@ -838,8 +857,7 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
         !question ||
         (question.question_type !== 'complete_sentence' &&
           question.question_type !== 'multiple_choice' &&
-          question.question_type !== 'multiple_options' &&
-          question.question_type !== 'association_hints')
+          question.question_type !== 'multiple_options')
       ) {
         return state.potentialPointsForCurrentQuestion;
       }
@@ -947,12 +965,11 @@ export const useLiveStore = create<LiveStoreState>((rawSet, get) => {
       const isPartial = isCorrect && selectedCorrect < correctIds.length;
       state.submitAnswer(
         isCorrect,
-        isCorrect
-          ? Math.floor(
-              (state.potentialPointsForCurrentQuestion * selectedCorrect) /
-                correctIds.length,
-            )
-          : 0,
+        pointsForCorrectAnswers(
+          state.potentialPointsForCurrentQuestion,
+          selectedCorrect,
+          correctIds.length,
+        ),
         wasTimeout,
         isPartial,
       );

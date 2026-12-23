@@ -499,45 +499,9 @@
   );
 }
 
-.live-question-shell__status,
 .live-question-shell__content {
   position: relative;
   z-index: 1;
-}
-
-.live-question-shell__status {
-  display: flex;
-  min-height: 2.75rem;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.4rem clamp(1rem, 2.2vw, 2rem);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.065);
-  background: rgba(5, 7, 19, 0.34);
-}
-
-.live-question-shell__points,
-.live-question-shell__locked {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  border-radius: 999px;
-  font-weight: 850;
-}
-
-.live-question-shell__points {
-  border: 1px solid rgba(255, 224, 138, 0.3);
-  background: rgba(244, 185, 66, 0.11);
-  padding: 0.3rem 0.8rem;
-  color: var(--live-spotlight);
-  box-shadow: 0 0 22px rgba(244, 185, 66, 0.08);
-}
-
-.live-question-shell__locked {
-  border: 1px solid rgba(246, 247, 255, 0.13);
-  background: rgba(246, 247, 255, 0.06);
-  padding: 0.3rem 0.8rem;
-  color: rgba(246, 247, 255, 0.66);
 }
 
 .live-question-shell__content {
@@ -1319,50 +1283,6 @@
   overflow-wrap: anywhere;
 }
 
-.live-answer-tile[data-revealed-hint='true'] {
-  border-color: rgba(255, 224, 138, 0.78);
-  box-shadow:
-    0 0 0 2px rgba(255, 224, 138, 0.13),
-    var(--live-answer-glow);
-}
-
-.live-answer-tile__hint-indicator {
-  color: var(--live-spotlight);
-  font-size: 0.8rem;
-  font-weight: 800;
-}
-
-.live-association__answers {
-  display: flex;
-  width: 100%;
-  max-width: 72rem;
-  align-items: center;
-  flex-direction: column;
-  margin: 0 auto;
-}
-
-.live-association__answers-label {
-  display: grid;
-  width: 100%;
-  grid-template-columns: minmax(2rem, 1fr) auto minmax(2rem, 1fr);
-  align-items: center;
-  gap: 0.8rem;
-  margin-bottom: clamp(0.9rem, 1.8vh, 1.2rem);
-  color: rgba(246, 247, 255, 0.46);
-  font-size: 0.76rem;
-  font-weight: 850;
-  letter-spacing: 0.08em;
-}
-
-.live-association__answers-label span {
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 224, 138, 0.26));
-}
-
-.live-association__answers-label span:last-child {
-  background: linear-gradient(90deg, rgba(255, 224, 138, 0.26), transparent);
-}
-
 .live-question--association .live-answer-bank {
   display: flex;
   width: 100%;
@@ -1600,10 +1520,6 @@
   .live-question-shell {
     min-height: calc(100vh - 14rem);
     border-radius: 1.15rem;
-  }
-
-  .live-question-shell__status {
-    padding-inline: 0.75rem;
   }
 
   .live-question-shell__content {
@@ -2057,24 +1973,6 @@
   display: none;
 }
 
-.live-question-shell__status {
-  min-height: 1.9rem;
-  justify-content: center;
-  border: 0;
-  background: transparent;
-  padding: 0.1rem;
-}
-
-.live-question-shell__points {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: rgba(255, 224, 138, 0.82);
-  font-size: clamp(1rem, 1.8vh, 1.35rem);
-  letter-spacing: 0.06em;
-  box-shadow: none;
-}
-
 .live-question-shell__content {
   display: flex;
   min-height: 0;
@@ -2128,28 +2026,6 @@
   border-radius: inherit;
   background: #05070d;
   object-fit: contain;
-}
-
-/* Leave room for both revealed hints and answer choices on the audience screen. */
-.live-question--association:has(.live-hints-stage) .live-question-header {
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.live-question--association:has(.live-hints-stage) .live-question__media {
-  height: clamp(5rem, 13vh, 9rem);
-}
-
-.live-question--association:has(.live-hints-stage) .live-question__title {
-  font-size: clamp(1.8rem, 3vw, 2.8rem);
-}
-
-.live-question--association .live-hints-stage {
-  margin: 0.5rem auto 0.8rem;
-}
-
-.live-question--association .live-hints-stage__header {
-  margin-bottom: 0.5rem;
 }
 
 .live-question__media[data-media-type='audio'] {
@@ -2475,7 +2351,8 @@
   }
 }
 
-/* Hebrew combining marks need a taller line box and normal glyph spacing. */
+/* Hebrew combining marks need a taller line box and normal glyph spacing.
+   Font and weight stay identical to text without marks. */
 :is(
   .live-question__title,
   .live-answer-tile__text,
@@ -2486,8 +2363,6 @@
   .live-feedback__explanation p,
   .live-feedback__wrong-explanation p
 )[data-niqqud='true'] {
-  font-family: 'Assistant Variable', Arial, sans-serif;
-  font-weight: 600;
   line-height: 1.5;
   letter-spacing: normal;
 }
@@ -2579,10 +2454,6 @@
   max-height: 26vh;
 }
 
-.live-question--association .live-hints-stage {
-  margin-top: clamp(0.7rem, 2vh, 1.4rem);
-}
-
 .live-question--association .live-answer-bank__instruction {
   padding: 0.5rem 1.15rem;
   line-height: 1.5;
@@ -2632,10 +2503,6 @@
 /* Breathing room between the stacked blocks of a question: points line,
    media, title, answers and hints. Choice-to-choice gaps are unchanged.
    Values scale with viewport height so short screens still fit. */
-.live-question-shell__status {
-  margin-bottom: clamp(0.5rem, 1.6vh, 1.25rem);
-}
-
 .live-question-header,
 .live-question-header[data-has-image='true'],
 .live-question-header--cinematic[data-has-image='true'] {
@@ -2652,15 +2519,244 @@
   margin-top: clamp(0.75rem, 1.8vh, 1.25rem);
 }
 
-.live-question--association:has(.live-hints-stage) .live-question-header {
-  gap: clamp(0.7rem, 1.6vh, 1.1rem);
-  margin-bottom: clamp(0.8rem, 1.8vh, 1.25rem);
-}
-
 .live-question .live-hints-stage {
   margin-top: clamp(1.2rem, 3vh, 2.25rem);
 }
 
-.live-question--association .live-hints-stage {
-  margin: clamp(1rem, 2.4vh, 1.75rem) auto clamp(0.6rem, 1.4vh, 1rem);
+/*
+ * Audience text sizes, in one place.
+ * Everything is readable from a distance; FittedLiveContent lowers
+ * --live-title-scale / --live-text-scale only when a screen would overflow.
+ */
+.live-question__title {
+  max-width: 84rem;
+  font-size: calc(
+    clamp(2.6rem, min(4.6vw, 8vh), 4.8rem) * var(--live-title-scale, 1) *
+      var(--live-text-scale, 1)
+  );
+  line-height: 1.15;
+}
+
+.live-question--association .live-question__title {
+  font-size: calc(
+    clamp(2.6rem, min(4.6vw, 8vh), 4.8rem) * var(--live-title-scale, 1) *
+      var(--live-text-scale, 1)
+  );
+}
+
+.live-question-header--cinematic .live-question__title {
+  max-width: 84rem;
+  font-size: calc(
+    clamp(3.4rem, min(6.8vw, 12vh), 7rem) * var(--live-title-scale, 1) *
+      var(--live-text-scale, 1)
+  );
+  line-height: 1.12;
+}
+
+.live-question-shell[data-has-media='true'] .live-question__title {
+  font-size: calc(
+    clamp(2.2rem, min(3.8vw, 6vh), 3.8rem) * var(--live-title-scale, 1) *
+      var(--live-text-scale, 1)
+  );
+}
+
+.live-question-header .live-question__title[data-long='true'] {
+  letter-spacing: -0.01em;
+  line-height: 1.32;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.live-question-header .live-question__title[data-niqqud='true'] {
+  letter-spacing: normal;
+  line-height: 1.5;
+}
+
+.live-question-header--cinematic {
+  min-height: 0;
+}
+
+.live-answer-tile__text {
+  font-size: calc(
+    clamp(1.8rem, min(2.7vw, 4.8vh), 2.9rem) * var(--live-text-scale, 1)
+  );
+  overflow-wrap: anywhere;
+}
+
+.live-answer-tile[data-true-false='true'] .live-answer-tile__text {
+  font-size: calc(clamp(2.4rem, 4vw, 4rem) * var(--live-text-scale, 1));
+}
+
+.live-answer-tile__badge {
+  width: 3.2rem;
+  height: 3.2rem;
+  font-size: 1.7rem;
+}
+
+.live-answer-tile {
+  padding-inline: 5.2rem;
+}
+
+.live-answer-tile[data-true-false='true'] {
+  padding-inline: 4rem;
+}
+
+.live-answer-bank__instruction {
+  color: rgba(246, 247, 255, 0.78);
+  font-size: clamp(1.25rem, 2.4vh, 1.7rem);
+}
+
+.live-text-hints {
+  max-width: min(76rem, 100%);
+  gap: 0.8rem;
+}
+
+.live-text-hint {
+  gap: 0.8rem;
+  border-radius: 1.6rem;
+  padding: 0.6rem 1.4rem;
+  color: var(--live-ice);
+  font-size: calc(
+    clamp(1.8rem, min(2.8vw, 4.8vh), 3rem) * var(--live-text-scale, 1)
+  );
+  font-weight: 760;
+}
+
+.live-text-hint__icon {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+.live-text-hint__icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.live-hints-stage__title {
+  font-size: clamp(1.35rem, 2.6vh, 1.9rem);
+  letter-spacing: 0.02em;
+}
+
+/* Revealed hints: one card per hint, numbered on its top edge. */
+.live-hints-stage__header {
+  margin-bottom: clamp(1.6rem, 3.6vh, 2.4rem);
+}
+
+.live-hints-grid {
+  align-items: stretch;
+  gap: clamp(1.7rem, 3.8vh, 2.5rem) clamp(1rem, 1.6vw, 1.5rem);
+}
+
+.live-hint-item {
+  position: relative;
+  border: 1.5px solid rgba(244, 185, 66, 0.38);
+  border-radius: 1.5rem;
+  padding: clamp(1.5rem, 3.2vh, 2.1rem) clamp(1rem, 1.6vw, 1.6rem)
+    clamp(1rem, 2.2vh, 1.5rem);
+  background: linear-gradient(
+    160deg,
+    rgba(38, 41, 98, 0.72),
+    rgba(12, 16, 42, 0.86)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 14px 34px rgba(0, 0, 0, 0.3);
+}
+
+/* The hint that was just revealed stands out from the earlier ones. */
+.live-hint-item[data-current='true'] {
+  border-color: rgba(255, 224, 138, 0.88);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 30px rgba(244, 185, 66, 0.2),
+    0 14px 34px rgba(0, 0, 0, 0.3);
+}
+
+.live-hint-item__label {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  border-radius: 999px;
+  padding: 0.38em 1.1em;
+  background: var(--live-answer-badge-bg);
+  color: var(--live-answer-badge-text);
+  font-size: clamp(1.1rem, 2.1vh, 1.5rem);
+  letter-spacing: normal;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.live-hint-item p {
+  font-size: calc(
+    clamp(1.75rem, min(2.6vw, 4.7vh), 2.9rem) * var(--live-text-scale, 1)
+  );
+  font-weight: 700;
+  line-height: 1.32;
+  text-wrap: balance;
+}
+
+.live-hint-item:only-child {
+  max-width: min(48rem, 100%);
+}
+
+@media (min-width: 901px) {
+  /* Equal columns: rows of three, and an even 2x2 for four hints. */
+  .live-hints-grid:has(> :nth-child(3)) .live-hint-item {
+    max-width: 27rem;
+    flex: 1 1 calc(33.333% - 1.5rem);
+  }
+
+  .live-hints-grid:has(> :nth-child(4):last-child) .live-hint-item {
+    max-width: 40rem;
+    flex-basis: calc(50% - 1.5rem);
+  }
+}
+
+.live-stage__score-hud span {
+  font-size: clamp(1.15rem, 2.2vh, 1.6rem);
+}
+
+.live-stage__contestant-hud span {
+  width: 2.6rem;
+  height: 2.6rem;
+  font-size: 1.3rem;
+}
+
+.live-stage__contestant-hud strong {
+  max-width: min(26rem, 34vw);
+  font-size: clamp(1.35rem, 2.6vh, 1.9rem);
+}
+
+.live-stage__pagination-meta > span {
+  font-size: clamp(1.15rem, 2.2vh, 1.6rem);
+  letter-spacing: 0.04em;
+}
+
+.live-stage__pagination-meta small {
+  font-size: clamp(1rem, 1.9vh, 1.35rem);
+}
+
+@media (min-width: 901px) {
+  .live-question--association .live-answer-bank,
+  .live-question--association .live-question-header {
+    max-width: 86rem;
+  }
+
+  .live-question--association .live-answer-tile {
+    max-width: 27rem;
+    min-height: 5.8rem;
+    flex: 0 1 calc(33.333% - 0.9rem);
+    padding-inline: 4.6rem 3.4rem;
+  }
+
+  .live-question--association .live-answer-tile__badge {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .live-question--association .live-answer-tile__text {
+    font-size: calc(
+      clamp(1.7rem, min(2.4vw, 4.3vh), 2.6rem) * var(--live-text-scale, 1)
+    );
+  }
 }

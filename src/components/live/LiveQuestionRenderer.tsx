@@ -15,7 +15,6 @@ interface LiveQuestionRendererProps {
   revealedHints: number;
   timeoutExpired: boolean;
   blocked?: boolean;
-  contestantTimeExpired?: boolean;
 }
 
 const questionComponents = {
@@ -35,16 +34,12 @@ export function LiveQuestionRenderer({
   revealedHints,
   timeoutExpired,
   blocked = false,
-  contestantTimeExpired = false,
 }: LiveQuestionRendererProps) {
   const shouldReduceMotion = useReducedMotion();
   const gamePhase = useLiveStore((state) => state.gamePhase);
   const submitAnswer = useLiveStore((state) => state.submitAnswer);
   const QuestionComponent = questionComponents[question.question_type];
   const disabled = gamePhase !== 'playing' || blocked;
-  const potentialPoints = useLiveStore(
-    (state) => state.potentialPointsForCurrentQuestion,
-  );
 
   return (
     <motion.div
@@ -59,16 +54,6 @@ export function LiveQuestionRenderer({
       data-question-type={question.question_type}
       data-has-media={Boolean(question.image_path)}
     >
-      <motion.div layout="position" className="live-question-shell__status">
-        <span className="live-question-shell__points">
-          {potentialPoints} נקודות
-        </span>
-        {contestantTimeExpired ? (
-          <span className="text-sm font-bold text-[#ffe08a]/80" role="status">
-            הזמן הסתיים — אפשר לענות על השאלה הנוכחית ללא ניקוד
-          </span>
-        ) : null}
-      </motion.div>
       <motion.div layout="position" className="live-question-shell__content">
         <QuestionComponent
           key={question.id}

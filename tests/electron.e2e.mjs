@@ -320,7 +320,9 @@ try {
   await expect(page.getByRole('combobox').first()).toHaveValue(
     'association_hints',
   );
-  await expect(page.getByText('הוספת רמז', { exact: true })).toBeVisible();
+  // The association editor has no hints, and saving keeps any stored ones.
+  await expect(page.getByLabel('חלוקת הניקוד')).toBeVisible();
+  await expect(page.getByText('הוספת רמז', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'שמירת שאלה' }).click();
   await page.waitForURL(/#\/quizzes\/1\/edit(?:\?.*)?$/);
   assert.equal(
@@ -522,7 +524,6 @@ try {
   await expect(page.locator('.live-answer-tile')).toHaveCount(6);
   await page.keyboard.press('F4');
   await expect(page.locator('.live-answer-tile')).toHaveCount(4);
-  await expect(page.getByText('5 נקודות', { exact: true })).toBeVisible();
   await page.keyboard.press('F4');
   await expect(page.locator('.live-answer-tile')).toHaveCount(4);
   await screenshot('type-1-fifty-fifty.png');
@@ -564,8 +565,10 @@ try {
   await screenshot('type-3-hint.png');
   await page.keyboard.press('F1');
   await expect(page.getByText('תשובה נכונה!', { exact: true })).toBeVisible();
-  // A fully correct answer is not repeated on the feedback screen.
-  await expect(page.locator('.live-letter-board')).toHaveCount(0);
+  // Completing a sentence shows the full answer after a correct reply too.
+  await expect(
+    page.getByRole('group', { name: 'התשובה הנכונה: אב גד', exact: true }),
+  ).toBeVisible();
   await screenshot('type-3-correct.png');
   // Revisit via the contestant shortcut, which is intentionally retained.
   await page.keyboard.press('1');
@@ -604,13 +607,9 @@ try {
   await expect(page.getByText('רמז ראשון', { exact: true })).toBeVisible();
   await page.keyboard.press('F4');
   await expect(page.getByText('רמז שני', { exact: true })).toBeVisible();
-  await expect(page.getByText('8 נקודות', { exact: true })).toBeVisible();
   await page.keyboard.press('F4');
   await expect(page.getByText('רמז שלישי', { exact: true })).toBeVisible();
-  // Staged hints store the total deduction at each stage (3), not 2 + 3.
-  await expect(page.getByText('7 נקודות', { exact: true })).toBeVisible();
   await page.keyboard.press('F4');
-  await expect(page.getByText('7 נקודות', { exact: true })).toBeVisible();
   await screenshot('type-5-graded-hints.png');
   await page.keyboard.press('F1');
   await expect(page.getByText('תשובה נכונה!', { exact: true })).toBeVisible();
@@ -622,8 +621,8 @@ try {
   await page.keyboard.press('F1');
   await page.keyboard.press('F2');
   await expect(page.locator('.live-answer-tile')).toHaveCount(6);
-  await expect(page.getByText('10 נקודות', { exact: true })).toBeVisible();
-  await expect(page.getByText('רמז מדורג ישן', { exact: true })).toBeVisible();
+  // Hints stored by older versions are no longer part of this question type.
+  await expect(page.getByText('רמז מדורג ישן', { exact: true })).toHaveCount(0);
   await screenshot('type-6-association.png');
   await expect(page.locator('.live-answer-bank__instruction')).toBeInViewport({
     ratio: 1,

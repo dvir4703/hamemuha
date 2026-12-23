@@ -3,6 +3,7 @@ import {
   Lightbulb,
   ListChecks,
   MessageCircle,
+  Shapes,
   TextCursorInput,
   type LucideIcon,
 } from 'lucide-react';
@@ -71,8 +72,8 @@ export const QUESTION_TYPE_META: Record<QuestionType, QuestionTypeMeta> = {
   association_hints: {
     label: 'משימת שיוך',
     shortLabel: 'משימת שיוך',
-    description: 'בחירת תשובות מתאימות למשימת השיוך',
-    icon: Lightbulb,
+    description: 'שאלה וכל התשובות מוצגות מההתחלה, בלי רמזים',
+    icon: Shapes,
     accentClass: 'text-amber-dark',
     surfaceClass: 'bg-amber/15',
   },

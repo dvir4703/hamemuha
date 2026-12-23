@@ -119,7 +119,10 @@ export function SortableQuestionItem({
             : question.answerCount > 0
               ? `${question.answerCount} תשובות`
               : 'ללא תשובות'}
-          {question.hintCount > 0 ? ` · ${question.hintCount} רמזים` : ''}
+          {question.hintCount > 0 &&
+          question.question_type !== 'association_hints'
+            ? ` · ${question.hintCount} רמזים`
+            : ''}
         </p>
       </div>
 

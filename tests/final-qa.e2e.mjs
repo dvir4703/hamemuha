@@ -438,8 +438,8 @@ try {
       page.locator('[data-answer-feedback="correct"]'),
     ).toBeVisible();
     await page.waitForTimeout(500);
-    // A fully correct answer is not repeated on the feedback screen.
-    await expect(page.locator('.live-letter-board')).toHaveCount(0);
+    // The full answer is shown after a correct reply and stays in the frame.
+    await checkWords();
     await screenshot(`sentence-correct-${width}.png`);
     await page.keyboard.press('Enter');
     await expect(
@@ -461,7 +461,7 @@ try {
       page.locator('[data-answer-feedback="correct"]'),
     ).toBeVisible();
     await page.waitForTimeout(500);
-    await expect(page.locator('.live-letter-board')).toHaveCount(0);
+    await checkWords();
     await page.keyboard.press('1');
     await expect(
       page.getByRole('heading', { name: 'מילה ארוכה במיוחד' }),
