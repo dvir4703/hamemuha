@@ -3,8 +3,11 @@ import { Award, Sparkles, Star } from 'lucide-react';
 import { animate, motion, useReducedMotion } from 'framer-motion';
 
 import type { QuestionWithRelations } from '../../../types';
+import { selectShowingSeed, useLiveStore } from '../../../store/liveStore';
 import { hasHebrewMarks } from '../../../utils/hebrewText';
+import { getShownAnswers } from '../../../utils/liveQuestion';
 import { LetterAnswerBoard } from '../QuestionTypes/LetterAnswerBoard';
+import { AnswerOptionsReveal } from './AnswerOptionsReveal';
 
 interface CorrectAnswerScreenProps {
   question: QuestionWithRelations;
@@ -49,6 +52,10 @@ export function CorrectAnswerScreen({
   isPartial = false,
 }: CorrectAnswerScreenProps) {
   const shouldReduceMotion = useReducedMotion();
+  const showingSeed = useLiveStore(selectShowingSeed);
+  // An association task always reveals all of its correct answers, exactly like
+  // the wrong answer screen, whether some or all of the selections were correct.
+  const showOptions = question.question_type === 'association_hints';
 
   return (
     <section
@@ -112,6 +119,13 @@ export function CorrectAnswerScreen({
         <LetterAnswerBoard answer={question.correct_answer_text} revealAll />
       ) : null}
 
+      {showOptions ? (
+        <article className="live-feedback__answer-reveal">
+          <h4 className="sr-only">התשובה</h4>
+          <AnswerOptionsReveal question={question} />
+        </article>
+      ) : null}
+
       <motion.div
         initial={
           shouldReduceMotion ? false : { opacity: 0, y: 30, scale: 0.76 }
@@ -131,14 +145,13 @@ export function CorrectAnswerScreen({
         <span className="live-feedback__points-unit">נקודות</span>
       </motion.div>
 
-      {isPartial ? (
+      {isPartial && !showOptions ? (
         <div
           className="live-feedback__partial-answer"
           aria-label="התשובה המלאה"
         >
-          {question.answers
+          {getShownAnswers(question, showingSeed)
             .filter((answer) => answer.is_correct)
-            .sort((a, b) => a.display_order - b.display_order || a.id - b.id)
             .map((answer) => (
               <span
                 key={answer.id}

@@ -27,6 +27,7 @@ export function LiveMultipleOptions({
         headingId="live-multiple-options-heading"
         imagePath={question.image_path}
         title={question.question_text}
+        mediaPaused={disabled}
       />
 
       <LiveTextHints question={question} revealedHints={revealedHints} />

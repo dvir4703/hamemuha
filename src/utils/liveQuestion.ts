@@ -1,4 +1,39 @@
-import type { Hint, QuestionType, QuestionWithRelations } from '../types';
+import type {
+  Answer,
+  Hint,
+  QuestionType,
+  QuestionWithRelations,
+} from '../types';
+
+/**
+ * Answers in the order the audience sees them. With "ערבוב אקראי" the order
+ * depends on the seed, so one showing keeps the same order on the question and
+ * answer screens and the next showing gets a new one.
+ */
+export function getShownAnswers(
+  question: QuestionWithRelations,
+  showingSeed: number,
+): Answer[] {
+  const answers = [...question.answers].sort(
+    (a, b) => a.display_order - b.display_order || a.id - b.id,
+  );
+  if (!question.shuffle_answers || question.question_type !== 'multiple_choice')
+    return answers;
+
+  let state = (Math.imul(question.id, 0x9e3779b1) ^ showingSeed) >>> 0;
+  const random = () => {
+    // mulberry32
+    state = (state + 0x6d2b79f5) >>> 0;
+    let value = Math.imul(state ^ (state >>> 15), state | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let index = answers.length - 1; index > 0; index -= 1) {
+    const target = Math.floor(random() * (index + 1));
+    [answers[index], answers[target]] = [answers[target], answers[index]];
+  }
+  return answers;
+}
 
 export function getOrderedHints(question: QuestionWithRelations): Hint[] {
   return [...question.hints].sort(

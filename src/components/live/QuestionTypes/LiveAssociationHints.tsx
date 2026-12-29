@@ -12,6 +12,7 @@ export function LiveAssociationHints(props: LiveQuestionTypeProps) {
         headingId="live-association-heading"
         imagePath={props.question.image_path}
         title={props.question.question_text}
+        mediaPaused={props.disabled}
       />
       <AnswerSelection {...props} compact />
     </section>

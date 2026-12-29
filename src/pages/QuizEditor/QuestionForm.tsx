@@ -47,6 +47,7 @@ import {
   serializeRevealPositions,
 } from '../../utils/letterReveal';
 import { isValidTimeLimit, normalizeTimeLimit } from '../../utils/timeLimit';
+import { getErrorMessage } from '../../utils/errors';
 
 interface FormErrors extends FieldErrors {
   contestantId?: string;
@@ -55,9 +56,7 @@ interface FormErrors extends FieldErrors {
   form?: string;
 }
 
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'לא הצלחנו לשמור את השאלה.';
-}
+const FALLBACK_ERROR = 'לא הצלחנו לשמור את השאלה.';
 
 function defaultAnswers(): AnswerDraft[] {
   return [createAnswerDraft(), createAnswerDraft()];
@@ -144,7 +143,7 @@ export default function QuestionForm() {
         if (active) {
           setQuiz(null);
           setContestants([]);
-          setErrors({ form: getErrorMessage(loadError) });
+          setErrors({ form: getErrorMessage(loadError, FALLBACK_ERROR) });
         }
       } finally {
         if (active) setIsLoading(false);
@@ -239,8 +238,9 @@ export default function QuestionForm() {
     } catch (mediaError) {
       setErrors((current) => ({
         ...current,
-        form: getErrorMessage(mediaError),
+        form: getErrorMessage(mediaError, FALLBACK_ERROR),
       }));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setIsSelectingMedia(false);
     }
@@ -414,7 +414,7 @@ export default function QuestionForm() {
     } catch (saveError) {
       setErrors((current) => ({
         ...current,
-        form: getErrorMessage(saveError),
+        form: getErrorMessage(saveError, FALLBACK_ERROR),
       }));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
@@ -730,9 +730,10 @@ export default function QuestionForm() {
               after={afterMediaPath}
               onBeforeChange={setBeforeMediaPath}
               onAfterChange={setAfterMediaPath}
-              onError={(message) =>
-                setErrors((current) => ({ ...current, form: message }))
-              }
+              onError={(message) => {
+                setErrors((current) => ({ ...current, form: message }));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
             />
             <section className="rounded-[26px] border border-ink/[0.06] bg-white p-5 shadow-card sm:p-6">
               <label

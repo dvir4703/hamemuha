@@ -1,14 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Music2 } from 'lucide-react';
 
 import { useMediaUrl } from '../../../hooks/useMediaUrl';
+import { usePauseMediaWithGame } from '../../../hooks/usePauseMediaWithGame';
 import { getQuestionMediaType } from '../../../utils/media';
 import { hasHebrewMarks } from '../../../utils/hebrewText';
 import {
   pauseQuestionLoopSoundForMedia,
   resumeQuestionLoopSoundAfterMedia,
 } from '../../../utils/liveSounds';
+import { LiveAudioPlayer } from './LiveAudioPlayer';
 
 /** From this length a question is a paragraph rather than a headline. */
 const LONG_TITLE_LENGTH = 90;
@@ -18,6 +19,7 @@ interface LiveQuestionHeaderProps {
   imagePath: string | null;
   title: string;
   variant?: 'default' | 'cinematic';
+  mediaPaused?: boolean;
 }
 
 export function LiveQuestionHeader({
@@ -25,9 +27,12 @@ export function LiveQuestionHeader({
   imagePath,
   title,
   variant = 'default',
+  mediaPaused = false,
 }: LiveQuestionHeaderProps) {
   const mediaUrl = useMediaUrl(imagePath);
   const mediaType = getQuestionMediaType(imagePath);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  usePauseMediaWithGame(videoRef, mediaUrl, mediaPaused);
 
   useEffect(() => {
     if (mediaType === 'video' || mediaType === 'audio') {
@@ -58,6 +63,7 @@ export function LiveQuestionHeader({
           {mediaType === 'image' ? <img src={mediaUrl} alt="" /> : null}
           {mediaType === 'video' ? (
             <video
+              ref={videoRef}
               src={mediaUrl}
               controls
               autoPlay
@@ -71,21 +77,11 @@ export function LiveQuestionHeader({
             />
           ) : null}
           {mediaType === 'audio' ? (
-            <div className="live-question__audio">
-              <Music2 size={34} aria-hidden="true" />
-              <span>קטע אודיו לשאלה</span>
-              <audio
-                src={mediaUrl}
-                controls
-                autoPlay
-                preload="auto"
-                onPlay={pauseQuestionLoopSoundForMedia}
-                onPause={resumeQuestionLoopSoundAfterMedia}
-                onEnded={resumeQuestionLoopSoundAfterMedia}
-                onError={resumeQuestionLoopSoundAfterMedia}
-                aria-label="אודיו מצורף לשאלה"
-              />
-            </div>
+            <LiveAudioPlayer
+              key={mediaUrl}
+              src={mediaUrl}
+              gamePaused={mediaPaused}
+            />
           ) : null}
         </motion.figure>
       ) : null}

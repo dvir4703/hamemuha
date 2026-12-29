@@ -9,7 +9,8 @@ const MIN_TEXT_SCALE = 0.6;
  *
  * Text is made smaller first, so it re-wraps across the full width and stays as
  * large as possible: a long question shrinks its own title before anything
- * else. Only what still does not fit is scaled down as a whole.
+ * else, and revealed association answers first take the room of the decoration
+ * around them. Only what still does not fit is scaled down as a whole.
  */
 export function FittedLiveContent({ children }: { children: ReactNode }) {
   const frameRef = useRef<HTMLDivElement>(null);
@@ -32,6 +33,14 @@ export function FittedLiveContent({ children }: { children: ReactNode }) {
     const resize = () => {
       setScale('--live-title-scale', 1);
       setScale('--live-text-scale', 1);
+      delete content.dataset.compact;
+      if (
+        !fits() &&
+        content.querySelector(
+          '.live-feedback__answer-options[data-correct-only="true"]',
+        )
+      )
+        content.dataset.compact = 'true';
       if (content.querySelector('.live-question__title[data-long="true"]'))
         shrinkUntilItFits('--live-title-scale', MIN_TITLE_SCALE);
       shrinkUntilItFits('--live-text-scale', MIN_TEXT_SCALE);

@@ -193,6 +193,28 @@ it('association shows every option from the start, ignores stored hints and caps
   });
 });
 
+it('one correct and two wrong association picks reveal all three correct answers, including the picked one', () => {
+  const q = question('association_hints');
+  q.points = 12;
+  q.answers.forEach((answer, index) => {
+    answer.is_correct = index < 3;
+  });
+  seed([q]);
+  for (const index of [0, 3, 4])
+    act(() =>
+      useLiveStore.getState().toggleSelectedAnswer(q.answers[index].id),
+    );
+  act(() => useLiveStore.getState().submitSelectedAnswer());
+  const result = useLiveStore.getState().lastAnswerResult!;
+  expect(result).toMatchObject({ pointsAwarded: 4, isPartial: true });
+  render(<AnswerFeedbackScreen question={q} result={result} />);
+  expect(
+    [...document.querySelectorAll('.live-feedback__answer-option')].map(
+      (element) => element.textContent,
+    ),
+  ).toEqual(q.answers.slice(0, 3).map((answer) => answer.answer_text));
+});
+
 it('a single-correct association question still lets the player change their choice', () => {
   const q = question('association_hints');
   q.answers.forEach((answer, index) => {

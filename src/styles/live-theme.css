@@ -2028,28 +2028,6 @@
   object-fit: contain;
 }
 
-.live-question__media[data-media-type='audio'] {
-  height: auto;
-  min-height: 8.5rem;
-  padding: clamp(0.8rem, 2vw, 1.2rem);
-}
-
-.live-question__audio {
-  display: grid;
-  width: min(30rem, 100%);
-  min-height: 6.5rem;
-  place-items: center;
-  gap: 0.45rem;
-  margin: auto;
-  color: var(--live-spotlight);
-  font-weight: 750;
-}
-
-.live-question__audio audio {
-  width: min(27rem, 100%);
-  height: 2.65rem;
-}
-
 .live-question-header--cinematic {
   min-height: clamp(16rem, 52vh, 34rem);
   justify-content: center;
@@ -2759,4 +2737,84 @@
       clamp(1.7rem, min(2.4vw, 4.3vh), 2.6rem) * var(--live-text-scale, 1)
     );
   }
+}
+
+/* Question audio: a slim player in the show's own gold. */
+.live-question-shell .live-question__media[data-media-type='audio'] {
+  width: min(46rem, 80vw);
+  height: auto;
+  border-radius: 999px;
+  padding: clamp(0.6rem, 1.4vh, 0.95rem);
+}
+
+.live-audio {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.9rem, 1.6vw, 1.5rem);
+  min-height: clamp(3.4rem, 7vh, 4.8rem);
+  padding-inline-end: clamp(0.8rem, 1.5vw, 1.4rem);
+}
+
+.live-audio__toggle {
+  display: grid;
+  width: clamp(3.4rem, 7vh, 4.8rem);
+  aspect-ratio: 1;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--live-answer-badge-bg);
+  color: var(--live-answer-badge-text);
+  box-shadow: 0 0 26px rgba(244, 185, 66, 0.34);
+}
+
+.live-audio__toggle:focus-visible {
+  outline: 3px solid var(--live-ice);
+  outline-offset: 3px;
+}
+
+.live-audio__toggle svg {
+  width: 48%;
+  height: 48%;
+}
+
+.live-audio__track {
+  position: relative;
+  flex: 1;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: rgba(246, 247, 255, 0.16);
+  cursor: pointer;
+}
+
+/* A taller target than the visible bar. */
+.live-audio__track::before {
+  position: absolute;
+  inset: -0.9rem 0;
+  content: '';
+}
+
+.live-audio__track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--live-answer-badge-bg);
+  box-shadow: 0 0 16px rgba(244, 185, 66, 0.5);
+}
+
+.live-audio__time {
+  flex: none;
+  color: var(--live-spotlight);
+  font-family: 'Rubik Variable', Arial, sans-serif;
+  font-size: clamp(1.15rem, 2.6vh, 1.8rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.live-audio__error {
+  width: 100%;
+  margin: 0;
+  color: var(--live-spotlight);
+  font-size: clamp(1.4rem, 3vh, 2.2rem);
+  font-weight: 700;
+  text-align: center;
 }

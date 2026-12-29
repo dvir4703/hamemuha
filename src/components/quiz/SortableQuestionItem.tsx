@@ -114,7 +114,9 @@ export function SortableQuestionItem({
           {question.question_text}
         </h3>
         <p className="mt-1 text-xs text-ink/40">
-          {question.question_type === 'multiple_options'
+          {['multiple_options', 'open_answer', 'complete_sentence'].includes(
+            question.question_type,
+          )
             ? 'תשובה בעל־פה'
             : question.answerCount > 0
               ? `${question.answerCount} תשובות`

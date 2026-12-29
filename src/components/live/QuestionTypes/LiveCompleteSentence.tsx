@@ -53,6 +53,7 @@ export function LiveCompleteSentence({
         headingId="live-complete-sentence-heading"
         imagePath={question.image_path}
         title={question.question_text}
+        mediaPaused={disabled}
       />
       {correctAnswer ? (
         <div className="live-complete-sentence__form">

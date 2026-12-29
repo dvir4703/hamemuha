@@ -1984,3 +1984,73 @@
     margin-top: 0;
   }
 }
+
+/* Association tasks reveal only the correct answers, up to three in a row. */
+.live-feedback__answer-options[data-correct-only='true'] {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 0;
+}
+
+.live-feedback__answer-options[data-correct-only='true']
+  .live-feedback__answer-option {
+  flex: 1 1 28%;
+}
+
+.live-feedback__answer-options[data-count='4'][data-correct-only='true']
+  .live-feedback__answer-option {
+  flex-basis: 40%;
+}
+
+.live-feedback__answer-options[data-long='true'][data-correct-only='true']
+  .live-feedback__answer-option {
+  flex-basis: 100%;
+}
+
+/* When the answers need the room, the decoration gives way before the text. */
+[data-compact='true'] .live-feedback {
+  gap: clamp(0.6rem, 1.4vh, 1rem);
+  padding-block: 0.4rem;
+}
+
+[data-compact='true'] .live-feedback__victory-seal,
+[data-compact='true'] .live-feedback__near-miss-seal {
+  display: none;
+}
+
+[data-compact='true'] .live-feedback__headline h3,
+[data-compact='true'] .live-feedback__wrong-intro h3 {
+  font-size: clamp(2.2rem, min(4vw, 7vh), 4.2rem);
+}
+
+[data-compact='true'] .live-feedback__answer-reveal {
+  width: min(110rem, 98%);
+  padding: clamp(0.6rem, 1.2vh, 1rem);
+}
+
+[data-compact='true'] .live-feedback__answer-options {
+  gap: clamp(0.5rem, 1.1vh, 0.9rem);
+}
+
+[data-compact='true'] .live-feedback__answer-option {
+  min-height: 0;
+  padding: 0.45rem 1rem;
+  line-height: 1.25;
+}
+
+[data-compact='true'] .live-feedback__points {
+  display: flex;
+  width: auto;
+  min-height: 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  padding: 0.35rem 1.6rem;
+}
+
+[data-compact='true'] .live-feedback__points-value {
+  margin: 0;
+  font-size: clamp(1.8rem, 4.4vh, 3rem);
+  line-height: 1.1;
+}

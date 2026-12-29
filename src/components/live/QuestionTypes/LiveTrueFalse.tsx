@@ -12,6 +12,7 @@ export function LiveTrueFalse(props: LiveQuestionTypeProps) {
         headingId="live-true-false-heading"
         imagePath={props.question.image_path}
         title={props.question.question_text}
+        mediaPaused={props.disabled}
       />
       <AnswerSelection {...props} forceSingle compact />
     </section>

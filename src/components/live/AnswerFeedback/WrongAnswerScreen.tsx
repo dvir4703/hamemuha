@@ -4,6 +4,7 @@ import { LetterAnswerBoard } from '../QuestionTypes/LetterAnswerBoard';
 
 import type { QuestionWithRelations } from '../../../types';
 import { hasHebrewMarks } from '../../../utils/hebrewText';
+import { AnswerOptionsReveal } from './AnswerOptionsReveal';
 
 interface WrongAnswerScreenProps {
   question: QuestionWithRelations;
@@ -22,9 +23,6 @@ export function WrongAnswerScreen({
   wasTimeout = false,
 }: WrongAnswerScreenProps) {
   const shouldReduceMotion = useReducedMotion();
-  const sortedAnswers = [...question.answers].sort(
-    (a, b) => a.display_order - b.display_order || a.id - b.id,
-  );
   const showOptions = optionQuestionTypes.has(question.question_type);
 
   return (
@@ -98,30 +96,7 @@ export function WrongAnswerScreen({
         </header>
 
         {showOptions ? (
-          <div className="live-feedback__answer-options">
-            {sortedAnswers.map((answer, index) => (
-              <motion.div
-                key={answer.id}
-                initial={
-                  shouldReduceMotion
-                    ? false
-                    : { opacity: 0, x: index % 2 === 0 ? 24 : -24 }
-                }
-                animate={{ opacity: 1, x: 0 }}
-                transition={{
-                  delay: shouldReduceMotion ? 0 : 0.34 + index * 0.07,
-                  duration: 0.34,
-                }}
-                className="live-feedback__answer-option"
-                data-correct={answer.is_correct}
-              >
-                <span data-niqqud={hasHebrewMarks(answer.answer_text)}>
-                  {answer.answer_text}
-                </span>
-                {answer.is_correct ? <strong>נכון</strong> : null}
-              </motion.div>
-            ))}
-          </div>
+          <AnswerOptionsReveal question={question} />
         ) : question.question_type === 'complete_sentence' ? (
           <LetterAnswerBoard
             answer={question.correct_answer_text ?? ''}

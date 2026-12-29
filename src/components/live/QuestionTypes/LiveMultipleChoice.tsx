@@ -12,6 +12,7 @@ export function LiveMultipleChoice(props: LiveQuestionTypeProps) {
         headingId="live-multiple-choice-heading"
         imagePath={props.question.image_path}
         title={props.question.question_text}
+        mediaPaused={props.disabled}
       />
       <AnswerSelection {...props} />
     </section>

@@ -4,8 +4,9 @@ import { motion } from 'framer-motion';
 
 import { useImageUrl } from '../../../hooks/useImageUrl';
 import type { Answer, QuestionWithRelations } from '../../../types';
-import { useLiveStore } from '../../../store/liveStore';
+import { selectShowingSeed, useLiveStore } from '../../../store/liveStore';
 import { hasHebrewMarks } from '../../../utils/hebrewText';
+import { getShownAnswers } from '../../../utils/liveQuestion';
 
 interface AnswerSelectionProps {
   question: QuestionWithRelations;
@@ -110,13 +111,11 @@ export function AnswerSelection({
   const submitSelectedAnswer = useLiveStore(
     (state) => state.submitSelectedAnswer,
   );
+  const showingSeed = useLiveStore(selectShowingSeed);
   const timeoutHandledRef = useRef(false);
   const answers = useMemo(
-    () =>
-      [...question.answers].sort(
-        (a, b) => a.display_order - b.display_order || a.id - b.id,
-      ),
-    [question.answers],
+    () => getShownAnswers(question, showingSeed),
+    [question, showingSeed],
   );
   const correctIds = useMemo(
     () =>

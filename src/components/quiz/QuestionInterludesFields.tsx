@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMediaUrl } from '../../hooks/useMediaUrl';
+import { getErrorMessage } from '../../utils/errors';
 import { getQuestionMediaType } from '../../utils/media';
 import { QuestionMediaPicker } from './QuestionMediaPicker';
 
@@ -32,7 +33,7 @@ function MediaSlot({
         onChange(selected);
       }
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'בחירת המדיה נכשלה.');
+      onError(getErrorMessage(error, 'בחירת המדיה נכשלה.'));
     } finally {
       setSelecting(false);
     }

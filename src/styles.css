@@ -61,6 +61,11 @@ body,
     );
 }
 
+/* The search box has its own clear button. */
+input[type='search']::-webkit-search-cancel-button {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -68,7 +73,9 @@ body,
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* Not a near-zero duration: that would still delay every size change and
+       break the synchronous measuring in FittedLiveContent. */
+    transition: none !important;
   }
 }
 

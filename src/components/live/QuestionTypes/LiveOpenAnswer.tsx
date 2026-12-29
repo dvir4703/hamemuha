@@ -26,6 +26,7 @@ export function LiveOpenAnswer({
         headingId="live-open-answer-heading"
         imagePath={question.image_path}
         title={question.question_text}
+        mediaPaused={disabled}
         variant="cinematic"
       />
     </section>

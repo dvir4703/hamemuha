@@ -52,14 +52,13 @@ import type {
   QuestionType,
   Quiz,
 } from '../../types';
+import { getErrorMessage } from '../../utils/errors';
 
 type DeleteTarget =
   | { kind: 'question'; question: QuestionSummary }
   | { kind: 'contestant'; contestant: Contestant };
 
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'משהו השתבש. נסו שוב.';
-}
+const FALLBACK_ERROR = 'משהו השתבש. נסו שוב.';
 
 export default function QuizEditor() {
   const navigate = useNavigate();
@@ -142,7 +141,7 @@ export default function QuizEditor() {
             null),
       );
     } catch (loadError) {
-      setError(getErrorMessage(loadError));
+      setError(getErrorMessage(loadError, FALLBACK_ERROR));
     } finally {
       setIsLoading(false);
     }
@@ -205,7 +204,7 @@ export default function QuizEditor() {
         setToast('שם החידון עודכן');
       }
     } catch (saveError) {
-      setError(getErrorMessage(saveError));
+      setError(getErrorMessage(saveError, FALLBACK_ERROR));
     } finally {
       setIsSavingTitle(false);
     }
@@ -232,7 +231,7 @@ export default function QuizEditor() {
       setIsAddingContestant(false);
       setToast('המתמודד נוסף');
     } catch (createError) {
-      setError(getErrorMessage(createError));
+      setError(getErrorMessage(createError, FALLBACK_ERROR));
     }
   };
 
@@ -253,7 +252,7 @@ export default function QuizEditor() {
         setToast('פרטי המתמודד עודכנו');
       }
     } catch (updateError) {
-      setError(getErrorMessage(updateError));
+      setError(getErrorMessage(updateError, FALLBACK_ERROR));
     }
   };
 
@@ -285,7 +284,7 @@ export default function QuizEditor() {
       }
       setDeleteTarget(null);
     } catch (deleteError) {
-      setError(getErrorMessage(deleteError));
+      setError(getErrorMessage(deleteError, FALLBACK_ERROR));
     } finally {
       setIsDeleting(false);
     }
@@ -308,7 +307,7 @@ export default function QuizEditor() {
       setQuestionToDuplicate(null);
       setToast('נוצר עותק חדש של השאלה');
     } catch (duplicateError) {
-      setError(getErrorMessage(duplicateError));
+      setError(getErrorMessage(duplicateError, FALLBACK_ERROR));
     } finally {
       setDuplicatingId(null);
     }
@@ -328,7 +327,7 @@ export default function QuizEditor() {
       setFilter('all');
       setToast('שוכפל בהצלחה');
     } catch (duplicateError) {
-      setError(getErrorMessage(duplicateError));
+      setError(getErrorMessage(duplicateError, FALLBACK_ERROR));
     } finally {
       setDuplicatingContestantId(null);
     }
@@ -370,7 +369,7 @@ export default function QuizEditor() {
       setToast('סדר השאלות נשמר');
     } catch (reorderError) {
       setQuestions(previous);
-      setError(getErrorMessage(reorderError));
+      setError(getErrorMessage(reorderError, FALLBACK_ERROR));
     } finally {
       setIsReordering(false);
     }
@@ -591,7 +590,8 @@ export default function QuizEditor() {
                     />
                     <button
                       onClick={() => void saveContestant(contestant)}
-                      className="rounded-lg bg-teal p-1.5 text-white"
+                      disabled={!contestantNameDraft.trim()}
+                      className="rounded-lg bg-teal p-1.5 text-white disabled:opacity-40"
                       aria-label="שמירה"
                     >
                       <Check size={16} />

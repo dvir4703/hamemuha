@@ -1168,3 +1168,9 @@ export function selectCurrentQuestion(
 ): QuestionWithRelations | null {
   return getCurrentQuestion(state);
 }
+
+/** One value per showing of a question: it keeps a shuffled answer order stable
+    until the question is shown again or a new game starts. */
+export function selectShowingSeed(state: LiveStoreState): number {
+  return (state.gameStartTime ?? 0) + state.questionEntrySequence;
+}

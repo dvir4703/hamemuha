@@ -260,7 +260,7 @@ it('uses neutral copy for wrong answers and timeouts, and only the brand and tha
   expect(screen.queryByRole('button')).toBeNull();
   expect(view.container.textContent).not.toMatch(/נקודות|מנצח|דירוג/);
 });
-it('shows the full answer and earned points for a partially correct selection', () => {
+it('association always shows only the correct answers: all wrong, partial and all correct', () => {
   const q = question('association_hints');
   q.answers = [
     {
@@ -288,12 +288,37 @@ it('shows the full answer and earned points for a partially correct selection', 
       image_path: null,
     },
   ];
-  render(<CorrectAnswerScreen question={q} pointsAwarded={6} isPartial />);
+  const expectOnlyCorrectAnswers = () => {
+    expect(
+      [
+        ...document.querySelectorAll(
+          '.live-feedback__answer-reveal .live-feedback__answer-option',
+        ),
+      ].map((element) => element.textContent),
+    ).toEqual(['אחת', 'שתיים']);
+    expect(screen.queryByText('לא נכון')).toBeNull();
+  };
+  const view = render(<WrongAnswerScreen question={q} />);
+  expectOnlyCorrectAnswers();
+  view.unmount();
+  const partial = render(
+    <CorrectAnswerScreen question={q} pointsAwarded={6} isPartial />,
+  );
   expect(screen.getByRole('heading', { name: 'התשובה היא' })).toBeTruthy();
-  expect(screen.getByText('אחת')).toBeTruthy();
-  expect(screen.getByText('שתיים')).toBeTruthy();
-  expect(screen.queryByText('לא נכון')).toBeNull();
   expect(screen.getByLabelText('קיבלתם 6 נקודות')).toBeTruthy();
+  expectOnlyCorrectAnswers();
+  partial.unmount();
+  render(<CorrectAnswerScreen question={q} pointsAwarded={12} />);
+  expect(screen.getByRole('heading', { name: 'תשובה נכונה!' })).toBeTruthy();
+  expectOnlyCorrectAnswers();
+});
+it('a partially correct multiple-choice answer still lists only the correct answers', () => {
+  const q = question('multiple_choice');
+  q.answers.forEach((answer, index) => {
+    answer.is_correct = index < 2;
+  });
+  render(<CorrectAnswerScreen question={q} pointsAwarded={5} isPartial />);
+  expect(screen.getByLabelText('התשובה המלאה').children).toHaveLength(2);
 });
 it('returns home with Enter on the closing screen only after results are saved', () => {
   const onReturnHome = vi.fn();

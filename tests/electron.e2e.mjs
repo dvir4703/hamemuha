@@ -52,7 +52,9 @@ for (const [index, type] of types.entries()) {
       ).run(
         id,
         text,
-        option === 0 || (id !== 2 && option === 1) ? 1 : 0,
+        option === 0 || (id !== 2 && option === 1) || (id === 6 && option === 2)
+          ? 1
+          : 0,
         option + 1,
       );
     }
@@ -471,12 +473,64 @@ try {
   await expect(page.getByLabel('פתיחת מתמודד')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('אודיו מצורף לשאלה')).toBeVisible();
-  await page.waitForFunction(
-    () =>
-      document.querySelector('[aria-label="אודיו מצורף לשאלה"]')?.readyState >=
-      1,
+  // The clip starts by itself in the show's own player, not the browser's.
+  const audio = page.locator('.live-audio audio');
+  const isPaused = () => audio.evaluate((media) => media.paused);
+  await expect(
+    page.getByRole('button', { name: 'עצירת האודיו' }),
+  ).toBeVisible();
+  await expect
+    .poll(() => audio.evaluate((m) => m.currentTime))
+    .toBeGreaterThan(0);
+  assert.equal(await audio.evaluate((media) => media.controls), false);
+  await expect(page.locator('.live-audio__time')).toHaveText(
+    /^0:\d\d \/ 0:13$/,
   );
+  const spacing = await page
+    .locator('.live-audio__toggle')
+    .evaluate((button) => {
+      const inner = button.getBoundingClientRect();
+      const frame = button.closest('figure').getBoundingClientRect();
+      return [inner.top - frame.top, frame.bottom - inner.bottom];
+    });
+  assert.ok(Math.abs(spacing[0] - spacing[1]) <= 1 && spacing[1] >= 6, spacing);
+  for (const part of ['.live-audio__toggle', '.live-audio__track span'])
+    assert.match(
+      await page
+        .locator(part)
+        .evaluate((element) => getComputedStyle(element).backgroundImage),
+      /gradient/,
+      `${part} lost its gold`,
+    );
   await screenshot('question-audio.png');
+  // Pausing the game or opening a dialog holds the clip, then continues it.
+  await page.keyboard.press('Space');
+  await expect(page.getByText('המשחק מושהה')).toBeVisible();
+  await expect.poll(isPaused).toBe(true);
+  const heldAt = await audio.evaluate((m) => m.currentTime);
+  await page.waitForTimeout(400);
+  assert.equal(await audio.evaluate((m) => m.currentTime), heldAt);
+  await page.keyboard.press('Space');
+  await expect.poll(isPaused).toBe(false);
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('לצאת מהמשחק?', { exact: true })).toBeVisible();
+  await expect.poll(isPaused).toBe(true);
+  await page.getByRole('button', { name: 'ביטול', exact: true }).click();
+  await expect.poll(isPaused).toBe(false);
+  await page.getByRole('button', { name: 'עצירת האודיו' }).click();
+  assert.equal(await isPaused(), true);
+  // Game keys keep their meaning after the player was clicked.
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Space');
+  await expect(page.getByText('המשחק מושהה')).toBeVisible();
+  await page.keyboard.press('Space');
+  assert.equal(await isPaused(), true);
+  await page.locator('.live-audio__track').click({ position: { x: 1, y: 5 } });
+  await page.getByRole('button', { name: 'הפעלת האודיו' }).click();
+  assert.equal(await isPaused(), false);
+  await page.locator('.live-audio__track').click();
+  const position = await audio.evaluate((m) => m.currentTime / m.duration);
+  assert.ok(position > 0.45 && position < 0.6, `Seek landed at ${position}`);
   await page.evaluate(() => {
     location.hash = '/quizzes/1/questions/1/edit';
   });
@@ -627,10 +681,28 @@ try {
   await expect(page.locator('.live-answer-bank__instruction')).toBeInViewport({
     ratio: 1,
   });
-  for (const name of ['אפשרות 1', 'אפשרות 2'])
-    await page.getByRole('button', { name: new RegExp(name) }).click();
-  await page.keyboard.press('Enter');
-  await expect(page.getByText('תשובה נכונה!', { exact: true })).toBeVisible();
+  // Every outcome reveals all the correct answers, and only them.
+  for (const [outcome, picks, heading] of [
+    ['wrong', ['אפשרות 4', 'אפשרות 5', 'אפשרות 6'], 'התשובה היא'],
+    ['partial', ['אפשרות 1', 'אפשרות 4', 'אפשרות 5'], 'התשובה היא'],
+    ['correct', ['אפשרות 1', 'אפשרות 2', 'אפשרות 3'], 'תשובה נכונה!'],
+  ]) {
+    for (const name of picks)
+      await page.getByRole('button', { name: new RegExp(name) }).click();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText(heading, { exact: true })).toBeVisible();
+    await page.waitForTimeout(1200);
+    await screenshot(`type-6-${outcome}.png`);
+    const revealed = page.locator('.live-feedback__answer-option');
+    await expect(revealed).toHaveText(['אפשרות 1', 'אפשרות 2', 'אפשרות 3']);
+    for (let index = 0; index < 3; index++)
+      await expect(revealed.nth(index)).toBeInViewport({ ratio: 1 });
+    if (outcome !== 'correct') {
+      // Reopen the same question; the new answer replaces the previous one.
+      await page.keyboard.press('1');
+      await expect(page.locator('.live-question--association')).toBeVisible();
+    }
+  }
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('סיום החידון')).toBeVisible();
   await expect(

@@ -481,6 +481,107 @@ try {
   console.log(
     'PASS: opening omits quiz name; words stay whole and within viewport at 960/1280/1920 widths, including success feedback and 44-character word',
   );
+  // Long association answers stay large and whole; the decoration gives way.
+  const longAnswers = [
+    'הסכם השלום בין ישראל למצרים שנחתם בשנת 1979 בוושינגטון לאחר משא ומתן ממושך בקמפ דייוויד',
+    'הכרזת העצמאות של מדינת ישראל במוזיאון תל אביב, שעות ספורות לפני סיום המנדט הבריטי',
+    'מבצע אנטבה לשחרור החטופים באוגנדה בקיץ 1976, אלפי קילומטרים מגבולות הארץ',
+  ];
+  const longQuizId = await page.evaluate(async (longAnswers) => {
+    const quiz = await window.api.quiz.create({
+      name: 'תשובות ארוכות',
+      timingMode: 'per_question',
+    });
+    const contestant = await window.api.contestant.create({
+      quizId: quiz.id,
+      name: 'מתמודד בדיקה',
+      displayOrder: 1,
+    });
+    await window.api.question.create({
+      quizId: quiz.id,
+      contestantId: contestant.id,
+      questionType: 'association_hints',
+      questionText: 'אילו אירועים קשורים?',
+      explanation: 'שלושת האירועים קשורים לתולדות מדינת ישראל.',
+      points: 12,
+      timeLimit: null,
+      answers: [...longAnswers, 'שגויה אחת', 'שגויה שתיים'].map(
+        (answerText, i) => ({
+          answerText,
+          imagePath: null,
+          isCorrect: i < longAnswers.length,
+          displayOrder: i + 1,
+        }),
+      ),
+      hints: [],
+      prerevealedPositions: [],
+      shuffleAnswers: false,
+    });
+    return quiz.id;
+  }, longAnswers);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.evaluate((id) => {
+    location.hash = `/quiz/${id}/live`;
+  }, longQuizId);
+  await expect(page.locator('.live-opening')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.live-intro-video__media')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('פתיחת מתמודד')).toBeVisible();
+  await page.keyboard.press('Enter');
+  for (const [outcome, pick] of [
+    ['wrong', 'שגויה אחת'],
+    ['correct', 'מבצע אנטבה'],
+  ]) {
+    await page.getByRole('button', { name: new RegExp(pick) }).click();
+    await page.keyboard.press('Enter');
+    await expect(
+      page.locator(`[data-answer-feedback="${outcome}"]`),
+    ).toBeVisible();
+    const revealed = page.locator('.live-feedback__answer-option');
+    await expect(revealed).toHaveText(longAnswers);
+    for (const [width, height, minimum] of [
+      [960, 640, 18],
+      [1920, 1080, 38],
+      [1280, 720, 26],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(700);
+      const layout = await revealed.evaluateAll((options) => {
+        const frame = document
+          .querySelector('.live-stage__question-frame')
+          .getBoundingClientRect();
+        const content = document.querySelector('.live-fitted-content__inner');
+        const scale = Number(
+          content.style.getPropertyValue('--content-scale') || 1,
+        );
+        return options.map((option) => {
+          const rect = option.getBoundingClientRect();
+          return {
+            size: parseFloat(getComputedStyle(option).fontSize) * scale,
+            inside:
+              rect.top >= frame.top - 1 &&
+              rect.bottom <= frame.bottom + 1 &&
+              rect.left >= 0 &&
+              rect.right <= innerWidth,
+            whole:
+              option.scrollWidth <= option.clientWidth + 1 &&
+              option.scrollHeight <= option.clientHeight + 1,
+          };
+        });
+      });
+      for (const { size, inside, whole } of layout)
+        assert.ok(
+          size >= minimum && inside && whole,
+          `Long answers at ${width}: ${JSON.stringify(layout)}`,
+        );
+    }
+    await screenshot(`long-association-${outcome}-1280.png`);
+    if (outcome === 'wrong') await page.keyboard.press('1');
+  }
+  console.log(
+    'PASS: long association answers stay whole and readable at 960/1280/1920 widths',
+  );
   assert.deepEqual(errors, [], 'Renderer exceptions');
   const database = new DatabaseSync(join(temporary, 'hamemuha.sqlite3'));
   try {
